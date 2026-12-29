@@ -1,0 +1,32 @@
+{
+ "note": "card dimmed to 1.5 here so nothing clips; brightestAdded is linear light, 0 to 1",
+ "views": {
+  "facade, low": {
+   "litPixels": 19803,
+   "brightestAdded": 0.125,
+   "clippedPixels": 0
+  },
+  "facade, grazing": {
+   "litPixels": 601,
+   "brightestAdded": 0.204,
+   "clippedPixels": 0
+  },
+  "roof, low": {
+   "litPixels": 4,
+   "brightestAdded": 0.047,
+   "clippedPixels": 0
+  },
+  "roof, grazing": {
+   "litPixels": 2558,
+   "brightestAdded": 0.584,
+   "clippedPixels": 0
+  }
+ },
+ "mirror": {
+  "foundPx": 449.4,
+  "expectedPx": 450,
+  "width": 900
+ },
+ "sameForwardsAndBack": true,
+ "largestBrightnessStepPer0_1pctScroll": 0.875
+}

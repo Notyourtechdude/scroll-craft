@@ -49,3 +49,17 @@ Off switch: `?pass02=0` (or `PASS.material` in `src/config.js`). It matches the 
 **Review.** `npx vite --port 4181`, then `/studio.html?view=hero|swatches|rough&light=-55|0|55`. The studio is not part of the build. `npm run check:pass02`, `review:materials`, `review:cost02` (this one needs `npx vite preview --port 4180`). Results are in `review/pass02/`.
 
 **Known limits.** The sky reflection is a formula, not a picture of the scene: windows do not mirror the town or the hills. The studio strip matches the reference in width (within 6%, roughness 0.1 to 0.7) but its peak is up to about 25% dim on rough surfaces; the strip light exists only in the studio.
+
+## Pass 03: moving light
+
+Off switch: `?pass03=0` (or `PASS.light` in `src/config.js`). It matches the Pass 02 build pixel for pixel at 11 scroll stops.
+
+**Which branch, and why.** Nothing in the scene is displaced water. The only liquid is a thin film of rain on the roof, and waves in it would be false. The buildings are rigid, so the light moves: one tall light card, never seen itself, sweeps the columns, the wet roof and the repainted facade. No wave shader, foam or water depth was added.
+
+- `src/lightcard.js`: where the card is. It depends on scroll position only, so it stops and reverses with the reader. It is off when reduced motion is requested.
+- `src/materials.js`: the reflected ray meets the card's plane, blurred by the same roughness as Pass 02, plus the soft light such a card adds. The block and the villa can stand in its way. Nothing is read back from the screen, so there is no feedback and no gap at the screen edge.
+- **Shimmer:** reflections are averaged over the pixel they cover, and raindrop rings fade out when they get about as thin as a pixel.
+
+**Review.** With `npx vite preview --port 4180` running: `npm run check:pass03` (or `PART=shimmer|angles|cost`; run cost alone). `scripts/pass03-rollback.mjs` compares with an older build. Results are in `review/pass03/`.
+
+**Known limits.** Frame cost was measured on a software renderer: compare the columns, they are not GPU speeds. The scene has no edge smoothing, so bright reflections still step along outlines. On a very small picture (320 pixels wide) the wet roof shimmers over twice as much as on a laptop.

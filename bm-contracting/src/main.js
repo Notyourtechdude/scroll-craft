@@ -4,6 +4,7 @@ import { createWorld } from './world.js';
 import { applyEnvironment, nightness, U, smoothstep } from './env.js';
 import { GREY, QUERY as q } from './config.js';
 import { sampleRig } from './rig.js';
+import { setLightCard } from './lightcard.js';
 import { createPost } from './post.js';
 import { createUI, createCursor } from './ui.js';
 import { createAudio } from './audio.js';
@@ -120,6 +121,7 @@ function frame() {
     camP.copy(rel).add(tgt);
   }
   camera.position.copy(camP);
+  setLightCard(p, camP, reduced);
   // mouse parallax + a little handheld drift
   camera.position.x += state.smx * 1.1 + Math.sin(time * .31) * .12 + (Math.random() - .5) * imp * 1.1;
   camera.position.y += state.smy * .5 + Math.cos(time * .27) * .1 + (Math.random() - .5) * imp * 1.1;
@@ -205,4 +207,4 @@ enter.addEventListener('click', () => begin(false));
 $('#enterSound').addEventListener('click', () => begin(true));
 
 // debug hook
-window.__al = { state, world, camera, renderer, scene };
+window.__al = { state, world, camera, renderer, scene, U, setLightCard };

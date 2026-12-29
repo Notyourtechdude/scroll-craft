@@ -1,0 +1,81 @@
+{
+ "what": "scene pass, ms, median of 24, 960 x 540, CPU software renderer: compare columns, not GPU speed. 0.2 has no card and shows the noise floor",
+ "frames": {
+  "0.2": {
+   "before": 148.3,
+   "after": 147.2,
+   "changePct": -0.7,
+   "scene": {
+    "before": {
+     "calls": 41,
+     "triangles": 101100,
+     "programs": 28,
+     "textures": 15
+    },
+    "after": {
+     "calls": 41,
+     "triangles": 101100,
+     "programs": 28,
+     "textures": 15
+    }
+   }
+  },
+  "0.38": {
+   "before": 117.4,
+   "after": 123.7,
+   "changePct": 5.4,
+   "scene": {
+    "before": {
+     "calls": 43,
+     "triangles": 101484,
+     "programs": 28,
+     "textures": 15
+    },
+    "after": {
+     "calls": 43,
+     "triangles": 101484,
+     "programs": 28,
+     "textures": 15
+    }
+   }
+  },
+  "0.66": {
+   "before": 174.1,
+   "after": 188.6,
+   "changePct": 8.3,
+   "scene": {
+    "before": {
+     "calls": 43,
+     "triangles": 101208,
+     "programs": 28,
+     "textures": 15
+    },
+    "after": {
+     "calls": 43,
+     "triangles": 101208,
+     "programs": 28,
+     "textures": 15
+    }
+   }
+  },
+  "0.78": {
+   "before": 108.8,
+   "after": 116,
+   "changePct": 6.6,
+   "scene": {
+    "before": {
+     "calls": 49,
+     "triangles": 108584,
+     "programs": 28,
+     "textures": 15
+    },
+    "after": {
+     "calls": 49,
+     "triangles": 108584,
+     "programs": 28,
+     "textures": 15
+    }
+   }
+  }
+ }
+}

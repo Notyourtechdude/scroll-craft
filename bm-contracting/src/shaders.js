@@ -192,6 +192,9 @@ void main(){
       alb *= 1. - .35 * (1. - smoothstep(.03, .07, e.y)); alb *= .92 + .16 * vn(vW.xz * 7.);
       vec2 g = vW.xz * 2.3, id = floor(g); float ph = fract(uTime * .9 + h21(id)); vec2 c = fract(g) - .5 - (vec2(h21(id + 3.), h21(id + 7.)) - .5) * .5;
       float d = length(c), rg = smoothstep(.05, 0., abs(d - ph * .42)) * (1. - ph), film = uRain * smoothstep(.3, .62, fbm(vW.xz * .9) + .12);
+#ifdef USE_CARD                                          // far away a ring is thinner than a pixel and would only sparkle
+      rg *= 1. - smoothstep(.04, .14, sqrt(length(dFdx(g)) * length(dFdy(g)))) * uCardB.w;
+#endif
       n = normalize(mix(n, n0, film) + vec3(c.x, 0., c.y) / max(d, .05) * rg * uRain * .5);
       r = mix(r, .12, film); alb *= 1. - .45 * uRain;
     }

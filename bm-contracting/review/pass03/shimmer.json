@@ -1,0 +1,195 @@
+{
+ "unit": "levels of 255 between scroll steps of 0.04%, light card only, against 16 samples per pixel",
+ "sweeps": {
+  "wet roof, small": {
+   "card as built": {
+    "filtered": {
+     "litPixels": 747,
+     "meanJump": 4.07,
+     "visibleJumpPct": 6.92,
+     "onSurfacesPct": 4.71,
+     "driftFromTruthPct": 12.4,
+     "surfacePixels": 408
+    },
+    "filter off": {
+     "litPixels": 749,
+     "meanJump": 5.46,
+     "visibleJumpPct": 10.12,
+     "onSurfacesPct": 8.43,
+     "driftFromTruthPct": 15.75,
+     "surfacePixels": 410
+    }
+   },
+   "stress: card 20x thinner": {
+    "filtered": {
+     "litPixels": 84,
+     "meanJump": 1.02,
+     "visibleJumpPct": 0.66,
+     "onSurfacesPct": 0.41,
+     "driftFromTruthPct": 1.06,
+     "surfacePixels": 54
+    },
+    "filter off": {
+     "litPixels": 95,
+     "meanJump": 3.34,
+     "visibleJumpPct": 8.63,
+     "onSurfacesPct": 7.79,
+     "driftFromTruthPct": 10.39,
+     "surfacePixels": 61
+    }
+   }
+  },
+  "columns, laptop": {
+   "card as built": {
+    "filtered": {
+     "litPixels": 42174,
+     "meanJump": 0.46,
+     "visibleJumpPct": 0.18,
+     "onSurfacesPct": 0.18,
+     "driftFromTruthPct": 0.44,
+     "surfacePixels": 40355
+    },
+    "filter off": {
+     "litPixels": 42108,
+     "meanJump": 0.43,
+     "visibleJumpPct": 0.2,
+     "onSurfacesPct": 0.2,
+     "driftFromTruthPct": 0.38,
+     "surfacePixels": 40288
+    }
+   },
+   "stress: card 20x thinner": {
+    "filtered": {
+     "litPixels": 677,
+     "meanJump": 0.41,
+     "visibleJumpPct": 0,
+     "onSurfacesPct": 0,
+     "driftFromTruthPct": 0.31,
+     "surfacePixels": 677
+    },
+    "filter off": {
+     "litPixels": 666,
+     "meanJump": 0.55,
+     "visibleJumpPct": 0,
+     "onSurfacesPct": 0,
+     "driftFromTruthPct": 0.32,
+     "surfacePixels": 666
+    }
+   }
+  },
+  "new facade, small": {
+   "card as built": {
+    "filtered": {
+     "litPixels": 6724,
+     "meanJump": 1.16,
+     "visibleJumpPct": 2.69,
+     "onSurfacesPct": 1.48,
+     "driftFromTruthPct": 4.08,
+     "surfacePixels": 4499
+    },
+    "filter off": {
+     "litPixels": 6686,
+     "meanJump": 1.24,
+     "visibleJumpPct": 2.95,
+     "onSurfacesPct": 1.85,
+     "driftFromTruthPct": 4.15,
+     "surfacePixels": 4460
+    }
+   },
+   "stress: card 20x thinner": {
+    "filtered": {
+     "litPixels": 103,
+     "meanJump": 0.94,
+     "visibleJumpPct": 0.54,
+     "onSurfacesPct": 0.25,
+     "driftFromTruthPct": 1.41,
+     "surfacePixels": 88
+    },
+    "filter off": {
+     "litPixels": 78,
+     "meanJump": 6.73,
+     "visibleJumpPct": 18.77,
+     "onSurfacesPct": 21.59,
+     "driftFromTruthPct": 19.63,
+     "surfacePixels": 63
+    }
+   }
+  },
+  "wet roof, laptop": {
+   "card as built": {
+    "filtered": {
+     "litPixels": 19668,
+     "meanJump": 1.57,
+     "visibleJumpPct": 3,
+     "onSurfacesPct": 1.96,
+     "driftFromTruthPct": 6.57,
+     "surfacePixels": 17181
+    },
+    "filter off": {
+     "litPixels": 19689,
+     "meanJump": 2.62,
+     "visibleJumpPct": 5.18,
+     "onSurfacesPct": 4.25,
+     "driftFromTruthPct": 8.21,
+     "surfacePixels": 17201
+    }
+   },
+   "stress: card 20x thinner": {
+    "filtered": {
+     "litPixels": 2695,
+     "meanJump": 0.48,
+     "visibleJumpPct": 0,
+     "onSurfacesPct": 0,
+     "driftFromTruthPct": 0.01,
+     "surfacePixels": 2454
+    },
+    "filter off": {
+     "litPixels": 2988,
+     "meanJump": 2.11,
+     "visibleJumpPct": 4.73,
+     "onSurfacesPct": 4.86,
+     "driftFromTruthPct": 5.36,
+     "surfacePixels": 2717
+    }
+   }
+  },
+  "new facade, laptop": {
+   "card as built": {
+    "filtered": {
+     "litPixels": 42575,
+     "meanJump": 1.05,
+     "visibleJumpPct": 2.5,
+     "onSurfacesPct": 1.34,
+     "driftFromTruthPct": 3.37,
+     "surfacePixels": 38986
+    },
+    "filter off": {
+     "litPixels": 42519,
+     "meanJump": 1.03,
+     "visibleJumpPct": 2.51,
+     "onSurfacesPct": 1.34,
+     "driftFromTruthPct": 3.36,
+     "surfacePixels": 38930
+    }
+   },
+   "stress: card 20x thinner": {
+    "filtered": {
+     "litPixels": 792,
+     "meanJump": 0.49,
+     "visibleJumpPct": 0.93,
+     "onSurfacesPct": 0.93,
+     "driftFromTruthPct": 1.88,
+     "surfacePixels": 792
+    },
+    "filter off": {
+     "litPixels": 790,
+     "meanJump": 1.09,
+     "visibleJumpPct": 1.24,
+     "onSurfacesPct": 1.24,
+     "driftFromTruthPct": 2.04,
+     "surfacePixels": 790
+    }
+   }
+  }
+ }
+}

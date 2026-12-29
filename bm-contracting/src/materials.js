@@ -78,6 +78,26 @@ uniform vec4 uStrip;   // azimuth, half width, radiance
 // x = angle / (2 alpha), whose running integral is x / sqrt(1 + x^2): exact for a strip, tails included.
 float lobe(float x){ return .5 * x / sqrt(1. + x * x); }
 float boxBlur(float x, float hw, float a){ float k = .5 / a; return lobe((x + hw) * k) - lobe((x - hw) * k); }
+#ifdef USE_CARD
+uniform vec4 uCardA, uCardB;   // centre, radiance | half width, half height, heading, 1 = filter to the pixel
+float cardSeen(vec3 p, vec3 d){                         // the block and the villa can stand in the way
+  float a = boxHit(p + d * .12, d, vec3(-6.9, 3.25, -4.2), vec3(6.9, 15.75, 4.2)), b = boxHit(p + d * .12, d, vec3(-22.9, 0., -6.9), vec3(-14.7, 6.3, .8));
+  return 1. - max(smoothstep(0., .7, a), smoothstep(0., .7, b));
+}
+// The reflected ray meets the card's plane; the lobe has spread to 2 alpha t by then. A pixel covering more
+// of the card than that is averaged over its own footprint, so a thin strip far away dims, never sparkles.
+float cardMirror(vec3 R, float a, vec3 p){
+  vec3 N = vec3(sin(uCardB.z), 0., cos(uCardB.z)), S = vec3(N.z, 0., -N.x);
+  float rn = dot(R, N), t = dot(uCardA.xyz - p, N) / max(rn, .02); vec3 q = p + R * t - uCardA.xyz;
+  vec2 h = vec2(dot(q, S), q.y), w = fwidth(h) * .4 * uCardB.w;
+  return boxBlur(h.x, uCardB.x, sqrt(a * a * t * t + w.x * w.x)) * boxBlur(h.y, uCardB.y, sqrt(a * a * t * t * .25 + w.y * w.y)) * smoothstep(.02, .12, rn);
+}
+float cardLight(vec3 p, vec3 n){                        // irradiance / pi, far-field: card area seen from p
+  vec3 d = uCardA.xyz - p; float r2 = dot(d, d); d *= inversesqrt(r2);
+  float area = 4. * uCardB.x * uCardB.y;
+  return uCardA.w * area * max(dot(n, d), 0.) * max(dot(d, vec3(sin(uCardB.z), 0., cos(uCardB.z))), 0.) / (3.14159265 * (r2 + area)) * cardSeen(p, d);
+}
+#endif
 // Radiance reflected from the surroundings, blurred to the width of the GGX lobe.
 vec3 envRad(vec3 R, float a, vec3 p){
   float s = 1.5 * a + .004;
@@ -91,7 +111,11 @@ vec3 envRad(vec3 R, float a, vec3 p){
   vec3 ground = vec3(.42, .39, .34) * (uAmb * .8 + uSunCol * max(uSunDir.y, 0.) * .8);
   vec3 c = mix(ground, sky, smoothstep(-s - .02, s + .02, R.y));
   float under = smoothstep(0., .7, boxHit(p + R * .05, R, vec3(-6.9, 3.25, -4.2), vec3(6.9, 15.75, 4.2)));
-  return mix(c, uAmb * .22, under);                    // the block hides the sky from what stands under it
+  c = mix(c, uAmb * .22, under);                       // the block hides the sky from what stands under it
+#ifdef USE_CARD
+  if (uCardA.w > .001) c += uCardA.w * cardMirror(R, a, p) * cardSeen(p, R);
+#endif
+  return c;
 #endif
 }
 vec3 envBRDF(vec3 F0, float r, float nv){               // split-sum fit, Karis 2014
@@ -112,6 +136,9 @@ vec3 surface(vec3 alb, float r, float metal, vec3 n, vec3 V, vec3 p){
   float vis = sunVis(p, n), hemi = n.y * .5 + .5;
   vec3 amb = uAmb * mix(.62, 1.12, hemi) + vec3(.16, .13, .1) * uDay * (1. - hemi);
   vec3 dif = alb * (1. - metal) * (amb + uSunCol * 1.12 * max(dot(n, uSunDir), 0.) * vis);
+#ifdef USE_CARD
+  if (uCardA.w > .001) dif += alb * (1. - metal) * cardLight(p, n);
+#endif
   return dif + specular(mix(vec3(.04), alb, metal), r, n, V, p, vis);
 }
 vec4 micro(vec2 m, float layer){                         // m in metres

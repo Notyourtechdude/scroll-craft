@@ -9,7 +9,7 @@ export const WHITE = [.80, .81, .82], NAVY = lin('#123f8c'), RED = lin('#c4161e'
 
 export const instMat = (fs, extra = {}, opts = {}) => new THREE.ShaderMaterial({
   uniforms: { ...U, uDeath: { value: new THREE.Vector2(...(opts.death || [9, 10])) }, uOffset: { value: new THREE.Vector3() }, ...extra },
-  defines: PASS.material ? { USE_PBR: 1 } : {},
+  defines: { ...(PASS.material && { USE_PBR: 1 }), ...(PASS.light && { USE_CARD: 1 }) },
   vertexShader: S.BUILD_VS, fragmentShader: fs, side: opts.side ?? THREE.FrontSide,
 });
 export const plain = (kind = 0, gloss = .15, opts) => instMat(S.PLAIN_FS, { uKind: { value: kind }, uGloss: { value: gloss } }, opts);
