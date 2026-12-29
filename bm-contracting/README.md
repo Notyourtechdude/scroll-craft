@@ -1,33 +1,35 @@
-# BM Contracting: Scroll-Scrubbed 3D Build Experience
+# Al Sanad Althahabi Building Maintenance: scroll-driven 3D site
 
-An Active Theory-inspired immersive scrollytelling site. One continuous WebGL world; scroll is the timeline.
-A construction site is surveyed, excavated, founded, framed in steel, glazed and finally lit up inside a city
-at night while the camera, sky, sun and soundtrack move with your scroll position.
+One continuous WebGL world, with scroll as the timeline. A tired apartment block and villa are inspected,
+strengthened, injected, waterproofed, painted and re-tiled as you scroll, ending on the six emirates served
+and the contact card. (The folder is still called `bm-contracting`, from the project this grew out of.)
 
 ## Run
 
     npm install
-    npm run dev       # http://localhost:5173
-    npm run build     # static site in dist/
+    npm run dev            # http://localhost:5173
+    npm run build          # static site in dist/
+    npm run build:single   # one self-contained HTML file in dist-single/
 
-Deep link to any moment: `/?p=0.5` (0 to 1).
+`/?p=0.5` opens any moment (0 to 1). `/?introT=2.4` freezes the intro.
 
-## What is in the scene
+## Where things are
 
-- **Scrubbed build**: every beam, column, slab, glass panel and building is an instance with its own birth time,
-  grown in the vertex shader from the scroll value, with a hot leading edge as it appears (`src/shaders.js`).
-- **Camera rail**: Catmull-Rom spline through 15 keyframes (`src/rig.js`), plus mouse parallax, drift, scroll-velocity FOV and roll.
-- **Time of day**: blueprint night, day, golden hour, lit night. Sky, fog, sun, ambient and window lights all keyed to scroll (`src/env.js`).
-- **Terrain**: contour-line shader with a survey pulse, and a pit that excavates as you scroll.
-- **Tower crane** with moving trolley, cable and load. It lifts steel while the frame rises and retracts at handover.
-- **City** ripples up around the finished tower, windows lighting on.
-- **Particles** that your cursor pushes away (ray-distance displacement in the vertex shader).
-- **Post**: bloom, scroll-velocity chromatic aberration and lens warp, grain, vignette.
-- **Generative sound** (opt-in): drone and wind driven by scroll speed, metallic clank on each chapter.
-- Custom cursor, chapter rail, live HUD readouts, per-character scrubbed headlines, mobile layout, reduced-motion support.
+- `src/content.js`: all copy and company details. Everything stated comes from the supplied company profile.
+- `src/world.js`: the buildings, repairs, town and rain. `src/rig.js`: camera path. `src/env.js`: time of day.
+- `src/heightfield.js`, `src/terrain.js`: the landscape (Pass 01).
+- `src/assets/logo-original.png`: the supplied logo, untouched. It is small; replace it with a vector original.
+- The counters at the bottom count repaired items in the 3D scene. They are not company statistics.
+- The six lights in the coverage chapter are evenly spaced, south-west to north-east. They are not a map.
 
-## Editing the copy
+## Pass 01: terrain silhouette
 
-Everything is in `src/content.js`. Chapters, headlines, body text, tags, site URL and CTA label.
-The reference site could not be fetched when this was built, so the wording is written for a general
-contractor. Replace it with the company's real services and claims.
+Erosion-*inspired* shaping, not an erosion simulation. A deterministic height field sets broad ridges and an open
+valley, adds domain-warped ridged noise above the valley, then carves gullies along flow-routing lines, masked by
+elevation and steepness. All tiles read one shared grid, so borders and normals match. Fine detail is in a tiling map.
+
+- Undo it: `/?pass01=0` (or set `terrain: false` in `src/config.js`)
+- Review views: `/?grey=1` flat silhouette, `/?grey=2` clay
+- `npm run check:pass01`: repeatability, borders, gullies, protected plot, camera clearance
+- `npm run review:seams` and `npm run review:cost`: need `npx vite preview --port 4180` and Playwright
+- Results: `review/pass01/`

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { U, smoothstep as ss } from './env.js';
-import { FLOORS } from './content.js';
-import {
-  SKY_VS, SKY_FS, TERRAIN_VS, TERRAIN_FS, BUILD_VS, BUILD_FS, FACADE_FS,
-  PART_VS, PART_FS, REBAR_VS, REBAR_FS, BEAM_VS, BEAM_FS,
-} from './shaders.js';
+import { EMIRATES, COLUMNS, CRACKS } from './content.js';
+import { createTerrain } from './terrain.js';
+import { valleyDistance } from './heightfield.js';
+import * as S from './shaders.js';
 
 const rng = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -12,324 +11,344 @@ const rng = (seed) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+const lin = (hex) => new THREE.Color(hex).toArray(); // sRGB hex to linear albedo
 
-const H = 1.1;           // floor height
-const BASE = -1.3;       // top of foundation slab
-const CX = [-5, -2.5, 0, 2.5, 5];
-const CZ = [-3.75, -1.25, 1.25, 3.75];
+const G = 3.2, FH = 2.1, FLOORS = 6, ROOF = G + FH * FLOORS; // ground storey, floor height, roof = 15.8
+const CX = [-6, -3, 0, 3, 6], CZ = [-3.6, 0, 3.6];
+const WHITE = [.80, .81, .82], NAVY = lin('#123f8c'), RED = lin('#c4161e'), CONC = [.46, .47, .48], STEEL = [.34, .37, .41];
 
-function buildMaterial({ base, glow, edgeW = .035, rim = .6, win = 0, death = [9, 10] }) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      ...U,
-      uBase: { value: new THREE.Color(base) },
-      uGlow: { value: new THREE.Color(glow).multiplyScalar(1.4) },
-      uEdgeW: { value: edgeW }, uRim: { value: rim }, uWin: { value: win },
-      uDeath: { value: new THREE.Vector2(death[0], death[1]) },
-    },
-    vertexShader: BUILD_VS, fragmentShader: BUILD_FS,
-  });
-}
+const instMat = (fs, extra = {}, opts = {}) => new THREE.ShaderMaterial({
+  uniforms: { ...U, uDeath: { value: new THREE.Vector2(...(opts.death || [9, 10])) }, uOffset: { value: new THREE.Vector3() }, ...extra },
+  vertexShader: S.BUILD_VS, fragmentShader: fs, side: opts.side ?? THREE.FrontSide,
+});
+const plain = (kind = 0, gloss = .15, opts) => instMat(S.PLAIN_FS, { uKind: { value: kind }, uGloss: { value: gloss } }, opts);
 
-// Collects instances and turns them into one InstancedMesh with per-instance build timing.
+// Collects instances and turns them into one InstancedMesh with per-instance timing.
 class Batch {
   constructor() { this.items = []; }
-  add(pos, scale, birth, dur, mode, col = [1, 1, 1], rot = 0, rnd = Math.random()) {
-    this.items.push({ pos, scale, birth, dur, mode, col, rot, rnd });
+  add(pos, scale, { birth = -1, dur = .02, mode = 0, col = WHITE, rot = 0, rnd = .5, fresh = 0 } = {}) {
+    this.items.push({ pos, scale, birth, dur, mode, col, rot, rnd, fresh }); return this;
   }
   mesh(geo, mat) {
-    const n = this.items.length;
-    const g = geo.clone();
-    const aBirth = new Float32Array(n), aDur = new Float32Array(n), aMode = new Float32Array(n);
-    const aCol = new Float32Array(n * 3), aRnd = new Float32Array(n);
-    const m = new THREE.InstancedMesh(g, mat, n);
-    const o = new THREE.Object3D();
+    const n = this.items.length, g = geo.clone(), m = new THREE.InstancedMesh(g, mat, n), o = new THREE.Object3D();
+    o.rotation.order = 'YXZ';
+    const A = { aBirth: 1, aDur: 1, aMode: 1, aRnd: 1, aFresh: 1, aCol: 3 };
+    for (const k in A) A[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * A[k]), A[k]);
     this.items.forEach((it, i) => {
-      o.position.set(...it.pos); o.rotation.set(0, it.rot, 0); o.scale.set(...it.scale);
+      o.position.set(...it.pos); o.rotation.set(...(Array.isArray(it.rot) ? it.rot : [0, it.rot, 0])); o.scale.set(...it.scale);
       o.updateMatrix(); m.setMatrixAt(i, o.matrix);
-      aBirth[i] = it.birth; aDur[i] = it.dur; aMode[i] = it.mode; aRnd[i] = it.rnd;
-      aCol.set(it.col, i * 3);
+      A.aBirth.setX(i, it.birth); A.aDur.setX(i, it.dur); A.aMode.setX(i, it.mode); A.aRnd.setX(i, it.rnd); A.aFresh.setX(i, it.fresh);
+      A.aCol.setXYZ(i, ...it.col);
     });
-    g.setAttribute('aBirth', new THREE.InstancedBufferAttribute(aBirth, 1));
-    g.setAttribute('aDur', new THREE.InstancedBufferAttribute(aDur, 1));
-    g.setAttribute('aMode', new THREE.InstancedBufferAttribute(aMode, 1));
-    g.setAttribute('aCol', new THREE.InstancedBufferAttribute(aCol, 3));
-    g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(aRnd, 1));
+    for (const k in A) g.setAttribute(k, A[k]);
     m.frustumCulled = false;
     return m;
   }
 }
 
-function latticeMast(w, h, segs) {
-  const v = [];
-  const s = h / segs, a = w / 2;
-  const c = [[-a, -a], [a, -a], [a, a], [-a, a]];
-  for (let i = 0; i < segs; i++) {
-    const y0 = i * s, y1 = y0 + s;
-    for (let k = 0; k < 4; k++) {
-      const [x0, z0] = c[k], [x1, z1] = c[(k + 1) % 4];
-      v.push(x0, y0, z0, x0, y1, z0);                       // post
-      v.push(x0, y1, z0, x1, y1, z1);                       // ring
-      if ((i + k) % 2) v.push(x0, y0, z0, x1, y1, z1); else v.push(x1, y0, z1, x0, y1, z0); // diagonal
+/* Large cracks are real ribbons so resin can travel along them. */
+const CRACK_LINES = [ // face, from (u, y), to (u, y). g = gable, f = stair-core front
+  ['g', -3.2, 15.0, -.5, 9.6], ['g', 3.0, 15.2, 1.3, 10.4], ['f', 4.8, 14.7, 6.5, 10.5], ['g', -.3, 12.9, 3.3, 8.3],
+  ['g', -3.9, 11.6, -2.3, 8.8], ['f', 5.0, 11.4, 5.9, 8.0], ['g', 3.8, 12.2, 2.7, 6.2], ['f', 6.5, 9.2, 4.8, 6.0],
+  ['g', -3.6, 8.4, -1.3, 4.2], ['g', .5, 7.8, 3.7, 4.0], ['f', 5.1, 6.4, 6.3, 3.7], ['g', -1.7, 7.2, .5, 3.6],
+];
+function buildCracks(rand) {
+  const pos = [], aC = [], idx = [], ports = [];
+  const place = (face, u, y, lift) => (face === 'g' ? [7 + lift, y, u] : [u, y, 4.5 + lift]);
+  const ribbon = (face, pts, l0, l1, order, half) => {
+    const base = pos.length / 3;
+    pts.forEach(([u, y], i) => {
+      const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
+      const du = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(du, dy) || 1, k = i / (pts.length - 1);
+      for (const s of [-1, 1]) {
+        pos.push(...place(face, u - dy / l * half * s, y + du / l * half * s, .035)); aC.push(l0 + (l1 - l0) * k, s, order, half);
+      }
+      if (i) { const q = base + i * 2; idx.push(q - 2, q - 1, q, q, q - 1, q + 1); }
+    });
+  };
+  const jag = (u0, y0, u1, y1, n, amp) => {
+    let p = [[u0, y0], [u1, y1]];
+    while (p.length < n) {
+      const o = [p[0]]; for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], j = (rand() - .5) * amp;
+        o.push([(a[0] + b[0]) / 2 - dy * j, (a[1] + b[1]) / 2 + dx * j], b);
+      } p = o;
+    } return p;
+  };
+  CRACK_LINES.forEach(([f, a, b, c, d], i) => {
+    const order = i / CRACK_LINES.length, main = jag(a, b, c, d, 33, .75);
+    ribbon(f, main, 0, 1, order, .075);
+    for (const at of [9, 20]) {
+      const s = main[at], sg = rand() > .5 ? 1 : -1, L = .6 + rand() * .8, lo = f === 'g' ? -4.2 : 4.4, hi = f === 'g' ? 4.2 : 6.8;
+      const e = [Math.min(Math.max(s[0] + sg * L, lo), hi), Math.max(s[1] - L * (.4 + rand() * .7), 3.4)];
+      ribbon(f, jag(s[0], s[1], e[0], e[1], 13, .8), at / 32, Math.min(at / 32 + .45, 1), order, .05);
     }
-  }
-  return new Float32Array(v);
-}
-
-function latticeJib(x0, x1, w, hgt, segs) {
-  const v = [];
-  const s = (x1 - x0) / segs;
-  for (let i = 0; i < segs; i++) {
-    const a = x0 + i * s, b = a + s, m = a + s / 2;
-    v.push(a, 0, -w / 2, b, 0, -w / 2, a, 0, w / 2, b, 0, w / 2);        // bottom chords
-    v.push(a, 0, -w / 2, a, 0, w / 2);                                   // cross
-    v.push(a, 0, -w / 2, m, hgt, 0, m, hgt, 0, b, 0, -w / 2);            // zigzag
-    v.push(a, 0, w / 2, m, hgt, 0, m, hgt, 0, b, 0, w / 2);
-    v.push(a, hgt, 0, b, hgt, 0);                                        // top chord
-  }
-  return new Float32Array(v);
+    for (const at of [3, 11, 19, 27]) ports.push({ p: place(f, main[at][0] + .13, main[at][1], .07), i, at, f });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 4)); g.setIndex(idx);
+  return { g, ports };
 }
 
 export function createWorld(scene, { mobile }) {
-  const rand = rng(7);
-  const group = new THREE.Group();
-  scene.add(group);
-
-  /* sky */
-  const sky = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 2, 2),
-    new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false }),
-  );
-  sky.frustumCulled = false; sky.renderOrder = -10;
-  scene.add(sky);
-
-  /* terrain */
-  const tg = new THREE.PlaneGeometry(420, 420, mobile ? 220 : 340, mobile ? 220 : 340);
-  tg.rotateX(-Math.PI / 2);
-  const terrain = new THREE.Mesh(tg, new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: TERRAIN_VS, fragmentShader: TERRAIN_FS }));
-  terrain.frustumCulled = false;
-  group.add(terrain);
-
-  /* structure: one instanced mesh, everything keyed to scroll progress */
+  const rand = rng(7), group = new THREE.Group(); scene.add(group);
   const box = new THREE.BoxGeometry(1, 1, 1);
-  const S = new Batch();
-  const steel = [.55, .62, .72], conc = [.75, .74, .72], dark = [.4, .4, .42];
-  // foundation slab
-  S.add([0, BASE - .5, 0], [12.8, 1, 9.8], .27, .06, 0, dark);
+
+  const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: S.SKY_VS, fragmentShader: S.SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false }));
+  sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+  const terrain = createTerrain({ mobile }); group.add(terrain.group);
+
+  /* ---- the building as found ---- */
+  const W = new Batch(), GL = new Batch();
+  const w = (x, y, z, sx, sy, sz, col = WHITE, o = {}) => W.add([x, y, z], [sx, sy, sz], { col, rnd: rand(), ...o });
+  const glass = (x, y, z, sx, sy, sz) => GL.add([x, y, z], [sx, sy, sz], { rnd: rand() });
+  CX.forEach((x) => CZ.forEach((z) => w(x, G / 2, z, .5, G, .5)));
+  CZ.forEach((z) => w(0, G - .17, z, 13.6, .34, .36));
+  w(-.05, G + .11, 0, 14.0, .22, 8.96);                                       // first slab
+  w(-4.6, 1.6, -1.8, 2.4, 3.2, 3.1); glass(-4.6, 1.2, -.24, 1.1, 2.3, .06);     // lobby
   for (let i = 0; i < FLOORS; i++) {
-    const y = BASE + i * H;
-    const b = .34 + (i / FLOORS) * .26;
-    CX.forEach((x) => CZ.forEach((z) => S.add([x, y + H / 2, z], [.3, H, .3], b + rand() * .01, .03, 0, steel)));
-    CZ.forEach((z) => S.add([0, y + H - .3, z], [11, .2, .16], b + .015, .035, 1, steel));
-    CX.forEach((x) => S.add([x, y + H - .3, 0], [.16, .2, 8.6], b + .02, .035, 1, steel));
-    S.add([0, y + H - .07, 0], [12, .14, 9], b + .025, .035, 1, conc);
-  }
-  // roof plant + antenna
-  const top = BASE + FLOORS * H;
-  S.add([-2.5, top + .6, -1], [3.2, 1.2, 2.6], .6, .03, 0, dark);
-  S.add([2.6, top + .45, 1.2], [2.4, .9, 2], .61, .03, 0, dark);
-  S.add([0, top + 3, 0], [.14, 6, .14], .62, .04, 0, steel);
-  const structure = S.mesh(box, buildMaterial({ base: 0x8a96a8, glow: 0x4cc9ff, edgeW: .04, rim: .7 }));
-  group.add(structure);
-
-  /* facade glass: planes around each floor */
-  const F = new Batch();
-  for (let i = 0; i < FLOORS; i++) {
-    const y = BASE + i * H + H / 2 - .02;
-    const b = .34 + (i / FLOORS) * .26 + .09;
-    for (let k = 0; k < 12; k++) {
-      const x = -5.5 + k;
-      F.add([x, y, 4.5], [.98, H * .86, 1], b + rand() * .03, .04, 1, [1, 1, 1], 0, rand());
-      F.add([x, y, -4.5], [.98, H * .86, 1], b + rand() * .03, .04, 1, [1, 1, 1], Math.PI, rand());
+    const y = G + i * FH;
+    if (i) w(-1.425, y + .11, 0, 11.25, .24, 9.12);
+    for (let b = 0; b < 4; b++) {
+      const x = -5.6 + b * 2.8, balc = b === 1 || b === 3;
+      for (const s of [1, -1]) {
+        const open = balc && s > 0, sill = open ? .1 : .72;
+        if (!open) w(x, y + .22 + sill / 2, 4.38 * s, 2.5, sill, .2);
+        glass(x, y + .22 + sill + (1.74 - sill) / 2, 4.32 * s, 2.5, 1.74 - sill, .12);
+        w(x, y + 2.02, 4.38 * s, 2.5, .16, .2);
+        if (open) {
+          w(x, y + .1, 5.0, 2.56, .2, 1.15);
+          w(x, y + .6, 5.53, 2.56, .82, .1, i % 2 ? WHITE : WHITE);
+          w(x - 1.23, y + .6, 5.0, .1, .82, 1.0); w(x + 1.23, y + .6, 5.0, .1, .82, 1.0);
+        }
+      }
     }
-    for (let k = 0; k < 9; k++) {
-      const z = -4 + k;
-      F.add([6, y, z], [.98, H * .86, 1], b + rand() * .03, .04, 1, [1, 1, 1], Math.PI / 2, rand());
-      F.add([-6, y, z], [.98, H * .86, 1], b + rand() * .03, .04, 1, [1, 1, 1], -Math.PI / 2, rand());
+    for (let b = 0; b < 5; b++) { const x = -7 + b * 2.8 + (b ? 0 : .17); if (b < 4) w(x, y + FH / 2, 4.42, .34, FH, .3); w(x, y + FH / 2, -4.42, .34, FH, .3); }
+    // west side: two windows a floor
+    w(-6.9, y + FH / 2, 0, .2, FH, 2.6); w(-6.9, y + FH / 2, 3.7, .2, FH, 1.5); w(-6.9, y + FH / 2, -3.7, .2, FH, 1.5);
+    for (const z of [-2.12, 2.12]) { w(-6.9, y + .5, z, .2, 1, 1.66); w(-6.9, y + 1.95, z, .2, .3, 1.66); glass(-6.86, y + 1.4, z, .1, .82, 1.66); }
+    // split units, one of the honest details of any local facade
+    if (rand() > .25) w(-2.8 + (i % 2) * 5.6 * (rand() > .5 ? 1 : 0), y + .62, 4.78, .62, .46, .34, [.62, .63, .64]);
+  }
+  w(5.6, G + FH * 3, 4.4, 2.8, FH * FLOORS, .2, NAVY);                          // stair core, front
+  w(4.24, G + FH * 3 + .35, 4.52, .3, FH * FLOORS + .7, .5, RED);               // fin
+  w(6.9, G + FH * 3, 0, .2, FH * FLOORS, 9);                                    // blank gable
+  w(5.6, G + FH * 3, -4.4, 2.8, FH * FLOORS, .2);
+  w(0, ROOF + .02, 0, 13.9, .16, 8.9, [.5, .5, .5]);
+  for (const s of [1, -1]) { w(0, ROOF + .4, 4.4 * s, 14, .8, .2, s > 0 ? WHITE : WHITE); w(6.9 * s, ROOF + .4, 0, .2, .8, 8.6); }
+  w(-5, ROOF + 1.1, -2.7, 2.6, 2.2, 2.6);
+  w(3.6, ROOF + .75, -2.9, 1.5, 1.3, 1.5, [.7, .71, .72]); w(5.5, ROOF + .75, -2.9, 1.5, 1.3, 1.5, [.7, .71, .72]);
+  /* villa */
+  const V = [.84, .82, .78];
+  w(-18.8, 3.0, -3, 8.2, 6, 7.8, V); w(-18.8, 6.2, -3, 8.6, .4, 8.2, V); w(-18.8, 3.1, 1.0, 8.4, .22, .6, V);
+  w(-18.8, 2.9, 2.0, 3.2, .3, 2.2, NAVY); w(-20.2, 1.4, 2.9, .3, 2.8, .3, V); w(-17.4, 1.4, 2.9, .3, 2.8, .3, V);
+  w(-18.8, 1.15, .95, 1.3, 2.3, .14, RED);
+  for (const x of [-21.5, -16.1]) for (const y of [1.5, 4.5]) glass(x, y, .92, 1.5, 1.5, .12);
+  glass(-18.8, 4.5, .92, 1.9, 1.5, .12);
+  for (const z of [-5, -2.6, -.6]) for (const y of [1.6, 4.5]) glass(-14.68, y, z, .12, 1.4, 1.1);
+  w(-25.6, .6, 1, .2, 1.2, 13); w(-20, .6, 7.4, 11, 1.2, .2);
+
+  /* columns get a cast jacket; the middle ones a carbon wrap */
+  const bars = [], bk = [], CF = new Batch(), births = [];
+  const bar = (birth, a, b, ha, hb) => { bars.push(...a, ...b); bk.push(birth, ha, birth, hb); };
+  let c = 0;
+  for (const z of [CZ[2], CZ[1], CZ[0]]) CX.forEach((x, ix) => {
+    const k = c++ / COLUMNS;
+    if (ix % 2) { // carbon fibre
+      const b = .335 + k * .035; births.push(b);
+      for (let r = 0; r < 6; r++) CF.add([x, .32 + r * .47, z], [.56, .36, .56], { birth: b + r * .003, dur: .012, mode: 1, col: [.045, .048, .055], fresh: 1 });
+      return;
     }
-  }
-  const facadeMat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uGlow: { value: new THREE.Color(0x4cc9ff).multiplyScalar(1.3) }, uEdgeW: { value: .03 }, uDeath: { value: new THREE.Vector2(9, 10) } },
-    vertexShader: BUILD_VS, fragmentShader: FACADE_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    const b0 = .232 + k * .03, b = .29 + k * .045, r = .37; births.push(b);
+    for (const [dx, dz] of [[-r, -r], [0, -r], [r, -r], [r, 0], [r, r], [0, r], [-r, r], [-r, 0]]) for (let s = 0; s < 6; s++)
+      bar(b0, [x + dx, .05 + s * .5, z + dz], [x + dx, .55 + s * .5, z + dz], s / 6, (s + 1) / 6);
+    for (let h = .15; h < 3; h += .19) { const q = [[-r, -r], [r, -r], [r, r], [-r, r]]; for (let e = 0; e < 4; e++) { const a = q[e], d = q[(e + 1) % 4]; bar(b0 + .006, [x + a[0], h, z + a[1]], [x + d[0], h, z + d[1]], h / 3, h / 3); } }
+    w(x, 1.42, z, .92, 2.84, .92, WHITE, { birth: b, dur: .03, fresh: 1 });
   });
-  const facade = F.mesh(new THREE.PlaneGeometry(1, 1), facadeMat);
-  facade.renderOrder = 2;
-  group.add(facade);
-
-  /* survey stakes */
-  const ST = new Batch();
-  for (let i = 0; i < 36; i++) {
-    const t = i / 36, per = 2 * (18 + 14);
-    let d = t * per, x, z;
-    if (d < 18) { x = -9 + d; z = -7; } else if ((d -= 18) < 14) { x = 9; z = -7 + d; } else if ((d -= 14) < 18) { x = 9 - d; z = 7; } else { d -= 18; x = -9; z = 7 - d; }
-    ST.add([x, -.1, z], [.12, 2.6, .12], .015 + t * .1, .03, 0, [1, 1, 1]);
-    ST.add([x, 2.4, z], [.34, .34, .34], .03 + t * .1, .02, 1, [1, 1, 1]);
-  }
-  const stakes = ST.mesh(box, buildMaterial({ base: 0xffa31a, glow: 0xffb84a, edgeW: .05, rim: 1.2, death: [.27, .31] }));
-  group.add(stakes);
-
-  /* plot outline */
-  const outline = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints([[-9, .06, -7], [9, .06, -7], [9, .06, 7], [-9, .06, 7]].map((a) => new THREE.Vector3(...a))),
-    new THREE.LineBasicMaterial({ color: new THREE.Color(0xffa31a).multiplyScalar(2.4), transparent: true, opacity: 0, fog: false }),
-  );
-  group.add(outline);
-
-  /* rebar grid (reveals along x) */
-  const rb = [];
-  for (let z = -4.8; z <= 4.801; z += .6) rb.push(-6.4, 0, z, 6.4, 0, z);
-  for (let x = -6.4; x <= 6.401; x += .6) rb.push(x, 0, -4.8, x, 0, 4.8);
-  const rebarGeo = new THREE.BufferGeometry();
-  rebarGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rb), 3));
-  const rebarMat = new THREE.ShaderMaterial({
-    uniforms: { uR: { value: 0 }, uCol: { value: new THREE.Color(0xffa31a).multiplyScalar(1.4) }, uFade: { value: 1 } },
-    vertexShader: REBAR_VS, fragmentShader: REBAR_FS, transparent: true,
+  CZ.forEach((z, i) => {
+    CF.add([0, G - .36, z], [13.4, .035, .24], { birth: .335 + i * .012, dur: .03, mode: 2, col: [.045, .048, .055] });
+    for (let x = -5.6; x <= 5.7; x += .7) if (CX.every((q) => Math.abs(q - x) > .5)) CF.add([x, G - .2, z], [.15, .36, .42], { birth: .355 + i * .008 + (x + 6) * .0015, dur: .01, mode: 1, col: [.045, .048, .055] });
   });
-  const rebar = new THREE.LineSegments(rebarGeo, rebarMat);
-  rebar.position.y = BASE + .02;
-  rebar.frustumCulled = false;
-  group.add(rebar);
+  const wall = W.mesh(box, instMat(S.WALL_FS)), windows = GL.mesh(box, instMat(S.GLASS_FS)), carbon = CF.mesh(box, plain(2));
+  group.add(wall, windows, carbon);
+  const barGeo = new THREE.BufferGeometry();
+  barGeo.setAttribute('position', new THREE.Float32BufferAttribute(bars, 3)); barGeo.setAttribute('aK', new THREE.Float32BufferAttribute(bk, 2));
+  const rebar = new THREE.LineSegments(barGeo, new THREE.ShaderMaterial({ uniforms: { uP: U.uP, uGrey: U.uGrey, uCol: { value: new THREE.Color(0x6a3a22) }, uHead: { value: new THREE.Color(0x3f8dff).multiplyScalar(1.5) } }, vertexShader: S.BARS_VS, fragmentShader: S.BARS_FS }));
+  rebar.frustumCulled = false; group.add(rebar);
 
-  /* city: rises in a ripple as the project completes */
-  const C = new Batch();
-  const cityN = mobile ? 380 : 900;
-  for (let i = 0; i < cityN; i++) {
-    const r = 32 + Math.pow(rand(), .8) * 95, a = rand() * Math.PI * 2;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = 3 + Math.pow(rand(), 2.4) * 46 * (1 - r / 190);
-    const w = 2 + rand() * 4.5, d = 2 + rand() * 4.5;
-    const c = .45 + rand() * .3;
-    C.add([x, -3 + (h + 3) / 2, z], [w, h + 3, d], .7 + ((r - 32) / 95) * .16 + rand() * .02, .06, 0, [c * .9, c, c * 1.1], rand() * Math.PI, rand());
+  /* temporary works: red props while the columns are open */
+  const PR = new Batch();
+  for (const x of [-4.5, -1.5, 1.5, 4.5]) for (const z of [-1.8, 1.8]) {
+    const birth = .222 + rand() * .012;
+    PR.add([x, 1.0, z], [.13, 2.0, .13], { birth, col: RED }).add([x, 2.4, z], [.08, .95, .08], { birth: birth + .008, col: STEEL });
+    PR.add([x, .03, z], [.4, .06, .4], { birth, col: STEEL }).add([x, 2.86, z], [.4, .06, .4], { birth: birth + .012, col: STEEL });
   }
-  const city = C.mesh(box, buildMaterial({ base: 0x56637a, glow: 0x4cc9ff, edgeW: .03, rim: .4, win: 1 }));
-  group.add(city);
+  const props = PR.mesh(box, plain(0, .3, { death: [.392, .41] })); group.add(props);
 
-  /* tower crane */
-  const crane = new THREE.Group();
-  crane.position.set(9.6, 0, -6.4);
-  const craneMat = new THREE.LineBasicMaterial({ color: new THREE.Color(0xffa31a).multiplyScalar(1.8), transparent: true, opacity: .95, fog: false });
-  const MAST = 27;
-  const mast = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(latticeMast(.9, MAST, 27), 3)), craneMat);
-  crane.add(mast);
-  const jibPivot = new THREE.Group(); crane.add(jibPivot);
-  const jib = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(latticeJib(-6, 19, .8, 1.1, 25), 3)), craneMat);
-  jibPivot.add(jib);
-  const cw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1), new THREE.MeshBasicMaterial({ color: 0x2a2f3a }));
-  cw.position.set(-5, -.2, 0); jibPivot.add(cw);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa31a).multiplyScalar(1.3) }));
-  cab.position.set(.4, -.7, .8); jibPivot.add(cab);
-  const trolley = new THREE.Group(); jibPivot.add(trolley);
-  const cableGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
-  const cable = new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: .8, fog: false }));
-  cable.frustumCulled = false; trolley.add(cable);
-  const hook = new THREE.Mesh(new THREE.BoxGeometry(.5, .3, .5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa31a).multiplyScalar(1.6) }));
-  trolley.add(hook);
-  const load = new THREE.Mesh(new THREE.BoxGeometry(3.2, .22, .3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x4cc9ff).multiplyScalar(1.3) }));
-  trolley.add(load);
-  group.add(crane);
+  /* cracks, injection ports */
+  const cracks = buildCracks(rand);
+  const crackMesh = new THREE.Mesh(cracks.g, new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: S.CRACK_VS, fragmentShader: S.CRACK_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  crackMesh.frustumCulled = false; crackMesh.renderOrder = 1; group.add(crackMesh);
+  const PT = new Batch();
+  cracks.ports.forEach(({ p, i, at, f }) => {
+    const birth = .402 + i * .003 + at * .0004, sx = f === 'g' ? [.07, .15, .15] : [.15, .15, .07], tip = f === 'g' ? [p[0] + .1, p[1], p[2]] : [p[0], p[1], p[2] + .1];
+    PT.add(p, sx, { birth, mode: 1, col: RED }).add(tip, f === 'g' ? [.16, .06, .06] : [.06, .06, .16], { birth, mode: 1, col: [.7, .71, .73] });
+  });
+  const ports = PT.mesh(box, plain(0, .5, { death: [.545, .562] })); group.add(ports);
 
-  // beacon on the antenna
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2a2a).multiplyScalar(4) }));
-  beacon.position.set(0, top + 6.1, 0); group.add(beacon);
-
-  /* particles */
-  const N = mobile ? 1800 : 4200;
-  const pp = new Float32Array(N * 3), ps = new Float32Array(N), pz = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    pp[i * 3] = (rand() - .5) * 140; pp[i * 3 + 1] = rand() * 60 - 5; pp[i * 3 + 2] = (rand() - .5) * 140;
-    ps[i] = rand(); pz[i] = .6 + rand() * 1.6;
+  /* roof: insulation boards, then membrane */
+  const IN = new Batch(), ME = new Batch(), RO = new Batch(), STRIPS = 9, deck = ROOF + .1;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) IN.add([-6.1 + i * 1.11, deck + .05, -3.7 + j * 1.235], [1.06, .1, 1.18], { birth: .548 + (i + j) * .0016 + rand() * .003, dur: .012, mode: 1, col: rand() > .5 ? [.42, .58, .74] : [.46, .62, .78] });
+  for (let i = 0; i < STRIPS; i++) {
+    const z = -4.0 + i * 1.0;
+    ME.add([0, deck + .13 + (i % 2) * .012, z], [13.4, .03, 1.08], { birth: .578 + i * .0035, dur: .03, mode: 2, col: [.13, .15, .18] });
+    RO.add([0, deck + .3, z], [.36, 1.06, .36], { rot: [Math.PI / 2, 0, 0], birth: .574 + i * .0035, dur: .003, mode: 1, col: [.10, .12, .15] });
   }
-  const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  pg.setAttribute('aSeed', new THREE.BufferAttribute(ps, 1));
-  pg.setAttribute('aSize', new THREE.BufferAttribute(pz, 1));
-  const partMat = new THREE.ShaderMaterial({
-    uniforms: {
-      ...U, uPix: { value: 1 }, uVel: { value: 0 },
-      uRO: { value: new THREE.Vector3() }, uRD: { value: new THREE.Vector3(0, 0, -1) }, uCenter: { value: new THREE.Vector3() },
-      uColA: { value: new THREE.Color(0x7fd8ff) }, uColB: { value: new THREE.Color(0xffa31a) },
-    },
-    vertexShader: PART_VS, fragmentShader: PART_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  });
-  const particles = new THREE.Points(pg, partMat);
-  particles.frustumCulled = false;
-  group.add(particles);
+  const boards = IN.mesh(box, plain(0, .1)), membrane = ME.mesh(box, plain(3, .3));
+  const rolls = RO.mesh(new THREE.CylinderGeometry(.5, .5, 1, 18), plain(0, .3, { death: [.638, .642] }));
+  group.add(boards, membrane, rolls);
 
-  /* intro: charge-up light, ignition beam and two shockwave rings */
-  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true);
-  beamGeo.translate(0, .5, 0);
-  const beamMat = new THREE.ShaderMaterial({
-    uniforms: { uI: { value: 0 }, uTime: U.uTime, uCol: { value: new THREE.Color(0xffb44a).multiplyScalar(2.2) } },
-    vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-  });
-  const beam = new THREE.Mesh(beamGeo, beamMat);
-  beam.frustumCulled = false; beam.visible = false;
-  group.add(beam);
-  const mkRing = (col) => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 160).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(3), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
-    m.position.y = .15; m.visible = false; m.frustumCulled = false; group.add(m); return m;
+  /* paving */
+  const TI = new Batch();
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) {
+    const edge = i === 0 || i === 15 || j === 0 || j === 5, dia = (i + j) % 8 === 0;
+    TI.add([-7.5 + i, .06 + (rand() - .5) * .03, 6.6 + j], [.95, .07, .95], { birth: .762 + i * .0024 + j * .002, dur: .02, mode: 3, col: edge ? NAVY : dia ? RED : [.62, .63, .65], rnd: rand() });
+  }
+  const paving = TI.mesh(box, plain(4, .35)); group.add(paving);
+
+  /* suspended cradles that ride the paint front */
+  const cradle = (len, axis) => {
+    const b = new Batch(), at = (u, y, v) => (axis === 'x' ? [u, y, v] : [v, y, u]), sz = (u, y, v) => (axis === 'x' ? [u, y, v] : [v, y, u]);
+    b.add(at(0, 0, 0), sz(len, .1, .8), { col: STEEL });
+    for (const v of [-.4, .4]) for (const y of [.5, 1]) b.add(at(0, y, v), sz(len, .05, .05), { col: RED });
+    for (let k = 0; k <= 6; k++) for (const v of [-.4, .4]) b.add(at(-len / 2 + k * len / 6, .5, v), sz(.05, 1, .05), { col: STEEL });
+    for (const k of [-.3, .05, .34]) b.add(at(k * len, .22, .1), sz(.3, .34, .3), { col: k > .3 ? NAVY : WHITE });
+    return b.mesh(box, plain(0, .3));
   };
-  const ring1 = mkRing(0xffa31a), ring2 = mkRing(0x4cc9ff);
+  const cr1 = cradle(11, 'x'), cr2 = cradle(8, 'z'); group.add(cr1, cr2);
+  const ropeGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3));
+  const ropes = new THREE.LineSegments(ropeGeo, new THREE.LineBasicMaterial({ color: 0x20262e })); ropes.frustumCulled = false; group.add(ropes);
 
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
+  /* town on the valley floor, sitting on whatever terrain is active */
+  const C = new Batch();
+  for (let i = 0, n = mobile ? 150 : 330, tries = 0; i < n && tries < 9000; tries++) {
+    const r = 44 + Math.pow(rand(), .8) * 100, a = rand() * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (valleyDistance(x, z) > 62 || (Math.abs(x) < 34 && z > 26 && z < 78)) continue;
+    const h = 2.4 + Math.pow(rand(), 2.6) * 11, y = terrain.sample(x, z), t = .42 + rand() * .3;
+    C.add([x, y - 1 + (h + 1) / 2, z], [3 + rand() * 5, h + 1, 3 + rand() * 5], { col: [t, t * (.93 + rand() * .05), t * (.82 + rand() * .1)], rot: Math.round(rand() * 3) * .5 + .12, rnd: rand() }); i++;
+  }
+  const town = C.mesh(box, plain(1)); group.add(town);
+
+  /* date palms */
+  const P = new Batch();
+  for (const [x, z, h] of [[-11.2, -7, 5.4], [11.5, -8, 6], [15, -5.5, 5], [-10.5, -11, 6.4], [-26.8, 4, 5.6], [-12.2, 4.6, 5.2], [17.5, -11, 6.2], [-27.5, -6, 6], [20, 2, 5.4], [-29, 11, 5]]) {
+    const y = 0, g = [.16, .24, .10];
+    for (let k = 0; k < 5; k++) P.add([x, y + h * (k + .5) / 5, z], [.34 - k * .025, h / 5 + .02, .34 - k * .025], { col: k % 2 ? [.25, .19, .13] : [.21, .16, .11], rot: k * .6 });
+    for (let k = 0; k < 13; k++) {
+      const a = k / 13 * 6.283 + rand() * .3, up = k % 2 ? .42 : .1, L = 1.35, s = Math.sin(a), q = Math.cos(a), t = .8 + rand() * .4, col = g.map((v) => v * t);
+      const r1 = L / 2 * Math.cos(up), y1 = y + h + L / 2 * Math.sin(up);
+      P.add([x + s * r1, y1, z + q * r1], [.34, .03, L], { col, rot: [-up, a, 0] });
+      const dn = -.75 + up * .5, r2 = L * Math.cos(up) + L / 2 * Math.cos(dn), y2 = y + h + L * Math.sin(up) + L / 2 * Math.sin(dn);
+      P.add([x + s * r2, y2, z + q * r2], [.24, .03, L], { col, rot: [-dn, a, 0] });
+    }
+  }
+  const palms = P.mesh(box, plain(0, .1)); group.add(palms);
+
+  /* rain */
+  const RN = mobile ? 1500 : 3600, rp = new Float32Array(RN * 6), rs = new Float32Array(RN * 4);
+  for (let i = 0; i < RN; i++) {
+    const a = [rand() * 44, rand() * 28, rand() * 44], s = rand();
+    rp.set([...a, ...a], i * 6); rs.set([s, 0, s, 1], i * 4);
+  }
+  const rg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(rp, 3)).setAttribute('aS', new THREE.BufferAttribute(rs, 2));
+  const uCenter = { value: new THREE.Vector3() };
+  const rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({ uniforms: { ...U, uCenter }, vertexShader: S.RAIN_VS, fragmentShader: S.RAIN_FS, transparent: true, depthWrite: false }));
+  rain.frustumCulled = false; rain.renderOrder = 4; group.add(rain);
+
+  /* dust in the light; the cursor pushes it aside */
+  const N = mobile ? 700 : 1600, pp = new Float32Array(N * 3), ps = new Float32Array(N), pz = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pp.set([(rand() - .5) * 100, rand() * 48, (rand() - .5) * 100], i * 3); ps[i] = rand(); pz[i] = .5 + rand() * 1.3; }
+  const pg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pp, 3)).setAttribute('aSeed', new THREE.BufferAttribute(ps, 1)).setAttribute('aSize', new THREE.BufferAttribute(pz, 1));
+  const partMat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uPix: { value: 1 }, uVel: { value: 0 }, uRO: { value: new THREE.Vector3() }, uRD: { value: new THREE.Vector3(0, 0, -1) }, uCenter, uColA: { value: new THREE.Color(0xdce8ff) } },
+    vertexShader: S.PART_VS, fragmentShader: S.PART_FS, transparent: true, depthWrite: false,
+  });
+  const dust = new THREE.Points(pg, partMat); dust.frustumCulled = false; dust.renderOrder = 5; group.add(dust);
+
+  /* light columns: one for the intro, one per emirate */
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 36, 1, true).translate(0, .5, 0);
+  const mkBeam = (col) => {
+    const m = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({ uniforms: { uI: { value: 0 }, uTime: U.uTime, uCol: { value: new THREE.Color(col) } }, vertexShader: S.BEAM_VS, fragmentShader: S.BEAM_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 3; group.add(m); return m;
+  };
+  const beam = mkBeam(0x9cc4ff); beam.material.uniforms.uCol.value.multiplyScalar(2);
+  const pins = EMIRATES.map((e, i) => {
+    const m = mkBeam(e.office ? 0xff2a34 : 0x5d9dff), x = -42 + i * 16.8, z = -15 - Math.cos((i - 2.5) / 2.5 * 1.3) * 16;
+    m.material.uniforms.uCol.value.multiplyScalar(e.office ? 2.6 : 1.7);
+    m.position.set(x, terrain.sample(x, z), z); m.scale.set(e.office ? .75 : .5, e.office ? 34 : 26, e.office ? .75 : .5);
+    return { mesh: m, name: e.name, office: e.office, label: new THREE.Vector3(x, m.position.y + (e.office ? 15 : 10), z) };
+  });
+  const mkRing = (col) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    m.position.y = .3; m.visible = false; m.frustumCulled = false; group.add(m); return m;
+  };
+  const ring1 = mkRing(0xe01822), ring2 = mkRing(0x3f86ff);
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  const extras = [town, palms, dust, rain];
 
   return {
-    top,
+    terrain, pins, birthsOfColumns: births, extras,
     setPixelRatio(r) { partMat.uniforms.uPix.value = r; },
     setIntro(T) {
-      const t = T - 3.55;
-      const charge = ss(2.0, 3.55, T);
-      const on = T > 1.6 && T < 11;
+      const t = T - 3.55, charge = ss(2.0, 3.55, T), on = T > 1.6 && T < 11;
+      U.uPulse.value = t > 0 && t < 9 ? Math.exp(-t * .8) : 0;
       beam.visible = on;
       if (on) {
-        const rise = t > 0 ? 1 - Math.pow(1 - Math.min(t / .5, 1), 3) : 0;
-        const h = t > 0 ? 8 + rise * 190 : 3 + charge * 9;
-        const w = t > 0 ? .55 + Math.exp(-t * 3) * 2.2 : .15 + charge * .35;
-        beam.scale.set(w, h, w);
-        beam.position.set(0, -2, 0);
-        beamMat.uniforms.uI.value = t > 0 ? 2.6 * Math.exp(-t * .55) + .15 : charge * 1.4;
+        const rise = t > 0 ? 1 - Math.pow(1 - Math.min(t / .5, 1), 3) : 0, wd = t > 0 ? .5 + Math.exp(-t * 3) * 2.2 : .15 + charge * .35;
+        beam.scale.set(wd, t > 0 ? 24 + rise * 170 : 18 + charge * 10, wd); beam.position.y = -1;
+        beam.material.uniforms.uI.value = t > 0 ? 2.2 * Math.exp(-t * .6) : charge * 1.4;
       }
       for (const [r, d, k] of [[ring1, 0, 48], [ring2, .28, 40]]) {
-        const tt = t - d;
-        r.visible = tt > 0 && tt < 5;
+        const tt = t - d; r.visible = tt > 0 && tt < 5;
         if (r.visible) { r.scale.setScalar(.5 + tt * k); r.material.opacity = Math.exp(-tt * .75); }
       }
     },
+    counts(p) {
+      return {
+        columns: births.filter((b) => p >= b + .02).length,
+        cracks: Array.from({ length: CRACKS }, (_, i) => U.uFill.value * 1.35 - (i / CRACKS) * .85 >= .44).filter(Boolean).length,
+      };
+    },
     update(p, time, vel, mouse, camera) {
-      sky.position.copy(camera.position);
-      // survey outline
-      outline.material.opacity = ss(.06, .12, p) * (1 - ss(.27, .31, p));
-      // rebar
-      rebarMat.uniforms.uR.value = ss(.29, .37, p);
-      rebarMat.uniforms.uFade.value = 1 - ss(.5, .56, p) * .85;
-      // crane
-      const grow = ss(.3, .4, p) * (1 - ss(.8, .88, p));
-      crane.visible = grow > .001;
-      mast.scale.y = Math.max(grow, .0001);
-      jibPivot.position.y = MAST * grow;
-      jibPivot.scale.setScalar(Math.max(ss(.34, .42, p) * (1 - ss(.78, .84, p)), .0001));
-      jibPivot.rotation.y = 2.4 + p * 14 + Math.sin(time * .3) * .1;
-      const tx = 8 + Math.sin(time * .5 + p * 20) * 4 + p * 6;
-      trolley.position.set(tx, 0, 0);
-      const drop = 6 + (MAST * grow - (top * ss(.34, .6, p) + 3)) * (.5 + .5 * Math.sin(p * 40));
-      const len = THREE.MathUtils.clamp(drop, 3, MAST * grow - 1);
-      cableGeo.attributes.position.setXYZ(1, 0, -len, 0); cableGeo.attributes.position.needsUpdate = true;
-      hook.position.y = -len;
-      load.position.y = -len - .3;
-      load.visible = p > .36 && p < .62;
-      // beacon blink
-      beacon.visible = p > .62;
-      beacon.scale.setScalar(.7 + .6 * (Math.sin(time * 4) > 0 ? 1 : 0));
-      // particles
+      sky.position.copy(camera.position); uCenter.value.copy(camera.position);
+      rebar.visible = p > .225; props.visible = p > .21 && p < .415; ports.visible = p > .398 && p < .565;
+      crackMesh.visible = p < .83; rain.visible = U.uRain.value > .002;
+      boards.visible = p > .54 && p < .66; membrane.visible = p > .57;
+      rolls.visible = p > .57 && p < .645;
+      if (rolls.visible) {
+        for (let i = 0; i < STRIPS; i++) {
+          const t = Math.min(Math.max((p - .578 - i * .0035) / .03, 0), 1), e = 1 - Math.pow(1 - t, 3), r = .5 - .3 * e;
+          M.compose(new THREE.Vector3(-6.7 + 13.4 * e, deck + .14 + r / 2, -4 + i), Q, new THREE.Vector3(r, 1.06, r)); rolls.setMatrixAt(i, M);
+        }
+        rolls.instanceMatrix.needsUpdate = true;
+      }
+      const ride = p > .715 && p < .83; cr1.visible = cr2.visible = ropes.visible = ride;
+      if (ride) {
+        const y = Math.min(Math.max(U.uPaintY.value - 1.1, .15), 15.2), a = ropeGeo.attributes.position;
+        cr1.material.uniforms.uOffset.value.set(-1.2, y, 6.15); cr2.material.uniforms.uOffset.value.set(7.65, y, 0);
+        [[-6.4, 6.15], [4, 6.15]].forEach(([x, z], i) => { a.setXYZ(i * 2, x, y + 1, z); a.setXYZ(i * 2 + 1, x, ROOF + .9, 4.4); });
+        [-3.7, 3.7].forEach((z, i) => { a.setXYZ(4 + i * 2, 7.65, y + 1, z); a.setXYZ(5 + i * 2, 6.9, ROOF + .9, z); });
+        a.needsUpdate = true;
+      }
+      pins.forEach((q, i) => {
+        const k = ss(.845 + i * .006, .875 + i * .006, p) * (1 - ss(.925, .965, p) * .72);
+        q.k = k; q.mesh.visible = k > .002; q.mesh.material.uniforms.uI.value = k * 2.2;
+      });
       partMat.uniforms.uVel.value = vel;
-      partMat.uniforms.uCenter.value.copy(camera.position);
-      ndc.set(mouse.x, mouse.y);
-      ray.setFromCamera(ndc, camera);
-      partMat.uniforms.uRO.value.copy(ray.ray.origin);
-      partMat.uniforms.uRD.value.copy(ray.ray.direction);
-      partMat.uniforms.uColA.value.set(0x7fd8ff).lerp(new THREE.Color(0xffffff), U.uDay.value * .8);
+      ndc.set(mouse.x, mouse.y); ray.setFromCamera(ndc, camera);
+      partMat.uniforms.uRO.value.copy(ray.ray.origin); partMat.uniforms.uRD.value.copy(ray.ray.direction);
     },
   };
 }

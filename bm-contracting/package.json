@@ -1,14 +1,19 @@
 {
-  "name": "bm-contracting-experience",
+  "name": "al-sanad-althahabi-experience",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "check:pass01": "node scripts/pass01-check.mjs",
+    "build:single": "node scripts/single.mjs",
+    "review:seams": "node scripts/pass01-seams.mjs",
+    "review:cost": "node scripts/pass01-cost.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
     "three": "^0.186.1",
     "vite": "^8.3.2"
   }

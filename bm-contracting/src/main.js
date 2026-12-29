@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import './style.css';
 import { createWorld } from './world.js';
-import { applyEnvironment, U, smoothstep } from './env.js';
+import { applyEnvironment, nightness, U, smoothstep } from './env.js';
+import { GREY, QUERY as q } from './config.js';
 import { sampleRig } from './rig.js';
 import { createPost } from './post.js';
 import { createUI, createCursor } from './ui.js';
 import { createAudio } from './audio.js';
+import lockup from './assets/logo-lockup.png';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#gl');
@@ -17,14 +19,15 @@ try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 } catch (e) {
   $('#nogl').hidden = false; $('#loader').remove();
+  $('#nogl img').src = lockup;
   throw e;
 }
 const DPR = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
 renderer.setPixelRatio(DPR);
-renderer.toneMapping = THREE.NoToneMapping; // OutputPass tone-maps
+renderer.toneMapping = THREE.NeutralToneMapping; // applied once, by OutputPass; keeps brand colours in place
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 1, .1, 700);
+const camera = new THREE.PerspectiveCamera(50, 1, .2, 900);
 const world = createWorld(scene, { mobile });
 const post = createPost(renderer, scene, camera, { mobile });
 const audio = createAudio();
@@ -65,15 +68,14 @@ addEventListener('deviceorientation', (e) => {
 });
 readScroll();
 // allow ?p=0.5 for deep links / testing, ?introT=3.7 to freeze the intro at a moment
-if (new URLSearchParams(location.search).has('introT')) state.fixedT = parseFloat(new URLSearchParams(location.search).get('introT'));
-const q = new URLSearchParams(location.search);
+if (q.has('introT')) state.fixedT = parseFloat(q.get('introT'));
 if (q.has('p')) {
   const v = parseFloat(q.get('p'));
   state.p = state.target = v; state.fixedT = 99; state.unlocked = true;
   requestAnimationFrame(() => scrollTo(0, v * (document.documentElement.scrollHeight - innerHeight)));
 }
 
-const pos = new THREE.Vector3(), tgt = new THREE.Vector3();
+const pos = new THREE.Vector3(), tgt = new THREE.Vector3(), v3 = new THREE.Vector3();
 const introStart = new THREE.Vector3(0, 175, 16), yAxis = new THREE.Vector3(0, 1, 0);
 const iv = $('#intro'), tkA = $('#tkA'), tkB = $('#tkB');
 const timer = { last: performance.now(), t: 0 };
@@ -107,10 +109,10 @@ function frame() {
 
   const p = Math.min(Math.max(state.p, 0), 1);
   applyEnvironment(p, time);
-  U.uScanR.value = Math.max(U.uScanR.value, state.started ? Math.min(Math.max(tI, 0) * 48, 130) : 0);
+  U.uScanR.value = state.started && tI > 0 && tI < 5 ? tI * 48 : 999;
 
-  sampleRig(p, pos, tgt);
-  const far = mobile ? 1.22 : 1;
+  const shift = sampleRig(p, pos, tgt) * (1 - inv);
+  const far = mobile ? 1.18 : 1;
   const camP = new THREE.Vector3(pos.x * far, pos.y, pos.z * far);
   if (inv > 0) {
     const rel = camP.sub(tgt).lerp(introStart, inv);
@@ -119,12 +121,18 @@ function frame() {
   }
   camera.position.copy(camP);
   // mouse parallax + a little handheld drift
-  camera.position.x += state.smx * 1.8 + Math.sin(time * .31) * .12 + (Math.random() - .5) * imp * 1.1;
-  camera.position.y += state.smy * 1.1 + Math.cos(time * .27) * .1 + (Math.random() - .5) * imp * 1.1;
+  camera.position.x += state.smx * 1.1 + Math.sin(time * .31) * .12 + (Math.random() - .5) * imp * 1.1;
+  camera.position.y += state.smy * .5 + Math.cos(time * .27) * .1 + (Math.random() - .5) * imp * 1.1;
   camera.lookAt(tgt);
   camera.rotateZ(vel * .035 + state.smx * -.012 + inv * inv * .55 + (Math.random() - .5) * imp * .02);
   const fov = (mobile ? 62 : 50) + Math.abs(vel) * 7 + inv * inv * 52 + imp * 9;
-  if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  camera.fov = fov;
+  // slide the picture away from the copy: sideways on desktop, up on phones
+  if (mobile) camera.setViewOffset(innerWidth, innerHeight, 0, (p > .84 && p < .925 ? -.04 : .15) * innerHeight * (1 - inv), innerWidth, innerHeight);
+  else camera.setViewOffset(innerWidth, innerHeight, -shift * innerWidth, 0, innerWidth, innerHeight);
+  if (state.view) { // review camera: exact, no drift
+    camera.clearViewOffset(); camera.fov = state.view.fov || 50; camera.position.set(...state.view.pos); camera.lookAt(...state.view.tgt); camera.updateProjectionMatrix();
+  }
   const vfx = THREE.MathUtils.clamp(vel + inv * inv * 1.1 + imp * .5, -1.3, 1.3);
 
   // overlay: letterbox, reticle, brackets, ticker, flash
@@ -134,12 +142,11 @@ function frame() {
     iv.style.setProperty('--retO', (smoothstep(.5, 1.2, T) * (1 - smoothstep(HIT - .02, HIT + .35, T))).toFixed(3));
     iv.style.setProperty('--retS', (tI > 0 ? 1 + tI * 9 : 3.2 - 2.5 * Math.min(T / HIT, 1)).toFixed(3));
     iv.style.setProperty('--ret', Math.min(T / HIT, 1).toFixed(3));
-    iv.style.setProperty('--br', (smoothstep(.3, 1, T) * (1 - smoothstep(4.4, 5.2, T))).toFixed(3));
-    iv.style.setProperty('--tk', (smoothstep(.4, 1, T) * (1 - smoothstep(4.6, 5.4, T))).toFixed(3));
+    iv.style.setProperty('--tk', (smoothstep(.4, 1, T) * (1 - smoothstep(3.95, 4.25, T))).toFixed(3));
     iv.style.setProperty('--fl', Math.min(1, flash + preFlash).toFixed(3));
     const alt = Math.round(inv * 480);
-    tkA.textContent = T < 1 ? 'Acquiring site' : tI < 0 ? 'Descending · altitude' : 'Ground lock · breaking ground';
-    tkB.textContent = tI < 0 ? (T < 1 ? '' : alt + ' m') : '00 m';
+    tkA.textContent = T < 1 ? 'Finding the building' : tI < 0 ? 'Coming down' : 'Here it is';
+    tkB.textContent = tI < 0 ? (T < 1 ? '' : alt + ' m') : '';
     document.body.classList.toggle('hud-on', T > 4.7);
   } else if (state.started && iv.isConnected) {
     iv.remove();
@@ -150,10 +157,11 @@ function frame() {
   if (state.started && !state.sfx && T >= 0) { state.sfx = true; audio.intro(); }
 
   world.update(p, time, vfx, { x: state.smx, y: state.smy }, camera);
-  post.update(time, vfx, state.started ? Math.min(T / .9, 1) : 0, 1 + Math.abs(vfx) * .6 - U.uDay.value * .35 + imp * 1.3, Math.min(1, flash + preFlash) * .9, imp);
-  post.composer.render(dt);
+  post.update(time, vfx, state.started ? Math.min(T / .9, 1) : 0, 1 + Math.abs(vfx) * .5 - U.uDay.value * .4 + imp * 2, Math.min(1, flash + preFlash) * .9, imp, .25 + .2 * nightness(p));
+  if (GREY) { for (const o of world.extras) o.visible = false; renderer.render(scene, camera); } else post.composer.render(dt);
 
-  ui.update(p, camera.position, (c) => { if (lastCh !== -1) audio.clank(520 + c * 90); lastCh = c; }, introK);
+  ui.pins(world.pins, camera, v3);
+  ui.update(p, world.counts(p), nightness(p), (c) => { if (lastCh !== -1) audio.clank(520 + c * 90); lastCh = c; document.body.classList.toggle('at-contact', c === 7); }, introK);
   audio.update(p, vel);
   document.body.style.setProperty('--vel', Math.abs(vel).toFixed(3));
   requestAnimationFrame(frame);
@@ -161,7 +169,7 @@ function frame() {
 
 /* loader: compile shaders behind the loading screen, then wait for the user to enter */
 const ldNum = $('#ldNum'), ldStatus = $('#ldStatus'), enter = $('#enter');
-const steps = ['Initialising survey', 'Staking the plot', 'Pouring foundations', 'Raising steel', 'Glazing the facade', 'Ready'];
+const steps = ['Mixing mortar', 'Bending rebar', 'Warming resin', 'Rolling membrane', 'Stirring paint', 'Ready'];
 let shown = 0;
 requestAnimationFrame(() => {
   post.update(0, 0, 0, 1);
@@ -173,7 +181,7 @@ requestAnimationFrame(() => {
     shown = Math.round(t * 100);
     ldNum.textContent = shown;
     ldStatus.textContent = steps[Math.min(Math.floor(t * steps.length), steps.length - 1)];
-    $('.ld-mark').style.setProperty('--k', t);
+    $('.ld-track i').style.setProperty('--k', t);
     if (t < 1) return requestAnimationFrame(tick);
     enter.disabled = false; $('#enterSound').disabled = false;
     enter.focus({ preventScroll: true });
@@ -187,14 +195,14 @@ function begin(withSound) {
   if (withSound) { audio.toggle(); $('#sound').setAttribute('aria-pressed', true); $('#sound i').textContent = 'on'; }
   state.started = true;
   state.t0 = performance.now();
-  scrollTo(0, 0);
+  if (!q.has('p')) scrollTo(0, 0);
   document.body.classList.add('is-live');
   $('#loader').classList.add('gone');
   setTimeout(() => $('#loader')?.remove(), 1400);
-  if (q.has('p')) { document.body.classList.remove('is-loading'); document.body.classList.add('hud-on'); }
+  if (q.has('p')) { document.body.classList.remove('is-loading'); document.body.classList.add('hud-on'); scrollTo(0, state.p * (document.documentElement.scrollHeight - innerHeight)); }
 }
 enter.addEventListener('click', () => begin(false));
 $('#enterSound').addEventListener('click', () => begin(true));
 
 // debug hook
-window.__bm = { state };
+window.__al = { state, world, camera, renderer, scene };

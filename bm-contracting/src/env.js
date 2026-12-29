@@ -1,62 +1,64 @@
 import * as THREE from 'three';
+import { GREY, PASS } from './config.js';
 
 // Shared uniforms: every material references these same objects, so one
 // update per frame re-lights the whole world.
 export const U = {
-  uP: { value: 0 },
-  uTime: { value: 0 },
-  uSunDir: { value: new THREE.Vector3(-.5, .2, -.85) },
-  uSunCol: { value: new THREE.Color() },
-  uAmb: { value: new THREE.Color() },
+  uP: { value: 0 }, uTime: { value: 0 }, uGrey: { value: GREY },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uSunCol: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() },
   uFogCol: { value: new THREE.Color() },
-  uFogDen: { value: 0.0105 },
-  uTop: { value: new THREE.Color() },
-  uHor: { value: new THREE.Color() },
-  uDay: { value: 0 },
-  uNight: { value: 1 },
-  uLights: { value: 0 },
-  uExc: { value: 0 },
-  uScanR: { value: 0 },
-  uHot: { value: new THREE.Color(0xffa31a).multiplyScalar(1.7) },
-  uCyan: { value: new THREE.Color(0x4cc9ff).multiplyScalar(1.1) },
+  // exponential-squared fog, an approximation; the ridges need a longer range than the old flat plain
+  uFogDen: { value: PASS.terrain ? .0036 : .0105 },
+  uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
+  uDay: { value: 0 }, uNight: { value: 1 }, uLights: { value: 0 },
+  uScanY: { value: -9 }, uScanOn: { value: 0 }, uFill: { value: 0 }, uPulse: { value: 0 }, uRain: { value: 0 },
+  uPaintY: { value: 99 }, uPaintV: { value: 99 }, uScanR: { value: 0 },
+  uRed: { value: new THREE.Color(0xd0141e) }, uBlue: { value: new THREE.Color(0x1a63c4) },
 };
 
-// Time of day keyed to scroll progress: blueprint night -> day -> golden dusk -> lit night.
+// Time of day keyed to scroll: moonlit → sunrise → full day → rain → clear → gold → dusk → night.
 const K = [
-  { p: 0.00, top: '#01030a', hor: '#07142b', amb: '#16233d', sun: '#000000', elev: -.2, fog: '#050c1b' },
-  { p: 0.20, top: '#040c1c', hor: '#0d2a4d', amb: '#22385c', sun: '#243b66', elev: -.05, fog: '#08162b' },
-  { p: 0.36, top: '#14406f', hor: '#6fa3cf', amb: '#6a8cb0', sun: '#ffe3b0', elev: .35, fog: '#5a86ad' },
-  { p: 0.55, top: '#2468a8', hor: '#a9cbe3', amb: '#8aa9c4', sun: '#fff2d8', elev: .8, fog: '#9bbcd4' },
-  { p: 0.70, top: '#2a5688', hor: '#e6c9a0', amb: '#98a0b2', sun: '#ffd9a0', elev: .45, fog: '#c9b79c' },
-  { p: 0.82, top: '#2a2250', hor: '#ff8a4a', amb: '#7b6078', sun: '#ff9a50', elev: .08, fog: '#a8603f' },
-  { p: 0.92, top: '#0a0a24', hor: '#46264d', amb: '#322f55', sun: '#6a3a60', elev: -.06, fog: '#2a1735' },
-  { p: 1.00, top: '#03030c', hor: '#150f2c', amb: '#1d1d42', sun: '#1a1a40', elev: -.15, fog: '#0b0820' },
-].map((k) => ({
-  ...k,
-  top: new THREE.Color(k.top), hor: new THREE.Color(k.hor), amb: new THREE.Color(k.amb),
-  sun: new THREE.Color(k.sun), fog: new THREE.Color(k.fog),
-}));
+  { p: .00, top: '#040c26', hor: '#1f3f78', amb: '#4d679a', sun: '#a9c4f2', elev: .55, az: 62, fog: '#132a55' },
+  { p: .085, top: '#0c2150', hor: '#4a6cab', amb: '#5671a6', sun: '#a9c4f2', elev: .42, az: 66, fog: '#2f4c82' },
+  { p: .13, top: '#4377b8', hor: '#f4cfae', amb: '#8291ad', sun: '#ffcf9c', elev: .34, az: 64, fog: '#c0afa8' },
+  { p: .23, top: '#3f85cd', hor: '#d3e5f1', amb: '#8a9db6', sun: '#fff0dc', elev: .72, az: 46, fog: '#aec5d8' },
+  { p: .53, top: '#3a80c9', hor: '#d3e5f1', amb: '#8a9db6', sun: '#fff0dc', elev: .85, az: 52, fog: '#aec5d8' },
+  { p: .615, top: '#6d8096', hor: '#b5c1cc', amb: '#8c99a8', sun: '#7e868f', elev: .85, az: 50, fog: '#a4b1bd' },
+  { p: .675, top: '#6d8096', hor: '#b9c5cf', amb: '#8c99a8', sun: '#8a9098', elev: .8, az: 46, fog: '#a9b6c1' },
+  { p: .725, top: '#3b86d2', hor: '#d8e9f4', amb: '#8fa2ba', sun: '#fff1de', elev: .7, az: 38, fog: '#b0c8db' },
+  { p: .815, top: '#3a6cae', hor: '#f8d3a2', amb: '#8d93a8', sun: '#ffd49a', elev: .36, az: 48, fog: '#d8c1a8' },
+  { p: .865, top: '#1c356f', hor: '#e58f6c', amb: '#6d7cab', sun: '#e0a07c', elev: .16, az: 95, fog: '#6a6a8c' },
+  { p: .915, top: '#0a1743', hor: '#53659f', amb: '#5a72ad', sun: '#8aa3dc', elev: .3, az: 74, fog: '#2b3f74' },
+  { p: 1.0, top: '#050c28', hor: '#2f4688', amb: '#34457a', sun: '#3b538e', elev: .4, az: 66, fog: '#172a5c' },
+].map((k) => ({ ...k, ...Object.fromEntries(['top', 'hor', 'amb', 'sun', 'fog'].map((c) => [c, new THREE.Color(k[c])])) }));
 
 const ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 export { ss as smoothstep };
+const lin = (a, b, x) => Math.min(Math.max((x - a) / (b - a), 0), 1);
+
+export const nightness = (p) => 1 - ss(.09, .14, p) * (1 - ss(.835, .885, p));
 
 export function applyEnvironment(p, time) {
   let i = 0;
   while (i < K.length - 2 && p > K[i + 1].p) i++;
-  const a = K[i], b = K[i + 1];
-  const t = ss(0, 1, THREE.MathUtils.clamp((p - a.p) / (b.p - a.p), 0, 1));
+  const a = K[i], b = K[i + 1], t = ss(0, 1, lin(a.p, b.p, p)), m = (x, y) => x + (y - x) * t;
   U.uTop.value.copy(a.top).lerp(b.top, t);
   U.uHor.value.copy(a.hor).lerp(b.hor, t);
   U.uAmb.value.copy(a.amb).lerp(b.amb, t);
-  U.uSunCol.value.copy(a.sun).lerp(b.sun, t).multiplyScalar(1.05);
+  U.uSunCol.value.copy(a.sun).lerp(b.sun, t);
   U.uFogCol.value.copy(a.fog).lerp(b.fog, t);
-  const elev = a.elev + (b.elev - a.elev) * t;
-  U.uSunDir.value.set(-.5, elev, -.85).normalize();
-  U.uDay.value = THREE.MathUtils.clamp(elev * 2.2 + .15, 0, 1);
-  U.uNight.value = 1 - ss(-.1, .2, elev);
-  U.uLights.value = ss(.76, .9, p);
-  U.uExc.value = ss(.12, .26, p);
-  U.uScanR.value = ss(.0, .2, p) * 130;
-  U.uP.value = p;
-  U.uTime.value = time;
+  const az = m(a.az, b.az) * Math.PI / 180;
+  U.uSunDir.value.set(Math.sin(az), m(a.elev, b.elev), Math.cos(az)).normalize();
+  const n = nightness(p);
+  U.uNight.value = n; U.uDay.value = 1 - n;
+  U.uLights.value = Math.max(ss(.845, .91, p), .0);
+  U.uScanY.value = -1 + 19 * lin(.115, .2, p);
+  U.uScanOn.value = ss(.105, .12, p) * (1 - ss(.2, .225, p));
+  U.uFill.value = lin(.425, .53, p);
+  U.uRain.value = ss(.605, .635, p) * (1 - ss(.685, .71, p));
+  U.uPaintY.value = 17.6 - 19 * lin(.725, .82, p);
+  U.uPaintV.value = 7.4 - 9 * lin(.735, .805, p);
+  U.uScanR.value = 400;
+  U.uP.value = p; U.uTime.value = time;
 }

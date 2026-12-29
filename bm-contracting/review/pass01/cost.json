@@ -1,0 +1,55 @@
+{
+  "before": {
+    "pass": "before",
+    "meshes": 1,
+    "vertices": 116281,
+    "triangles": 231200,
+    "bytes": 6495392,
+    "drawCalls": {
+      "min": 1,
+      "avg": 1,
+      "max": 1
+    },
+    "trianglesSubmitted": {
+      "min": 231200,
+      "avg": 231200,
+      "max": 231200
+    }
+  },
+  "after": {
+    "pass": "pass01",
+    "meshes": 100,
+    "vertices": 136900,
+    "triangles": 259200,
+    "bytes": 2753552,
+    "buildMs": 302,
+    "drawCalls": {
+      "min": 22,
+      "avg": 33,
+      "max": 38
+    },
+    "trianglesSubmitted": {
+      "min": 57024,
+      "avg": 85289,
+      "max": 98496
+    }
+  },
+  "afterPhone": {
+    "pass": "pass01",
+    "meshes": 100,
+    "vertices": 62500,
+    "triangles": 115200,
+    "bytes": 1256912,
+    "buildMs": 146.30000000004657,
+    "drawCalls": {
+      "min": 14,
+      "avg": 20,
+      "max": 23
+    },
+    "trianglesSubmitted": {
+      "min": 16128,
+      "avg": 22656,
+      "max": 26496
+    }
+  }
+}

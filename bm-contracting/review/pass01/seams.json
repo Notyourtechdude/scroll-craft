@@ -1,0 +1,26 @@
+{
+  "frames": 24,
+  "size": [
+    960,
+    420
+  ],
+  "repeatNoise": 0,
+  "tiledVsOneMesh": {
+    "pixels": 0,
+    "maxStep": 0
+  },
+  "controlRaisedTile": {
+    "pixels": 507971,
+    "maxStep": 112,
+    "framesCaught": 18
+  },
+  "controlTiltedNormals": {
+    "pixels": 1069035,
+    "maxStep": 3,
+    "framesCaught": 18
+  },
+  "drawCalls": [
+    23,
+    51
+  ]
+}
