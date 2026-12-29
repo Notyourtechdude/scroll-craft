@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GREY, PASS } from './config.js';
+import { microTexture } from './materials.js';
 
 // Shared uniforms: every material references these same objects, so one
 // update per frame re-lights the whole world.
@@ -14,6 +15,7 @@ export const U = {
   uDay: { value: 0 }, uNight: { value: 1 }, uLights: { value: 0 },
   uScanY: { value: -9 }, uScanOn: { value: 0 }, uFill: { value: 0 }, uPulse: { value: 0 }, uRain: { value: 0 },
   uPaintY: { value: 99 }, uPaintV: { value: 99 }, uScanR: { value: 0 },
+  uStrip: { value: new THREE.Vector4(0, .1, 3, 0) }, uMicroK: { value: 1 }, uMicro: { value: PASS.material ? microTexture() : null },
   uRed: { value: new THREE.Color(0xd0141e) }, uBlue: { value: new THREE.Color(0x1a63c4) },
 };
 

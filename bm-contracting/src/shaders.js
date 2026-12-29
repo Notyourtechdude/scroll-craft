@@ -1,3 +1,4 @@
+import { PBR } from './materials.js';
 export const NOISE = /* glsl */ `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){
@@ -19,6 +20,9 @@ float boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi){
   return f - max(n, 0.);
 }
 float sunVis(vec3 p, vec3 n){
+#ifdef STUDIO
+  return 1.;
+#endif
   vec3 o = p + n * .12;
   float a = boxHit(o, uSunDir, vec3(-6.9, 3.25, -4.2), vec3(6.9, 15.75, 4.2));
   float b = boxHit(o, uSunDir, vec3(-22.9, 0., -6.9), vec3(-14.7, 6.3, .8));
@@ -38,6 +42,12 @@ vec4 greyView(vec3 n, float k){
   float l = .3 + .7 * max(dot(n, normalize(vec3(-.55, .5, .62))), 0.);
   return vec4(vec3(l * .5), 1.);
 }
+`;
+
+export const SURFACE = `
+#ifdef USE_PBR
+${PBR}
+#endif
 `;
 
 /* ---------------------------------------------------------------- sky */
@@ -123,8 +133,8 @@ void main(){
 // aMode 0 grow up · 1 scale in · 2 unroll along x · 3 flip over
 export const BUILD_VS = /* glsl */ `
 uniform float uP; uniform vec2 uDeath; uniform vec3 uOffset;
-attribute float aBirth, aDur, aMode, aRnd, aFresh; attribute vec3 aCol;
-varying vec3 vN, vW, vCol; varying vec2 vUv, vDim; varying float vEdge, vRnd, vFresh, vT;
+attribute float aBirth, aDur, aMode, aRnd, aFresh; attribute vec3 aCol; attribute vec4 aSurf;
+varying vec4 vSurf; varying vec3 vN, vW, vCol; varying vec2 vUv, vDim; varying float vEdge, vRnd, vFresh, vT;
 float eo(float x){ return 1. - pow(1. - x, 3.); }
 void main(){
   float t = clamp((uP - aBirth) / aDur, 0., 1.), death = smoothstep(uDeath.x, uDeath.y, uP);
@@ -142,7 +152,7 @@ void main(){
   vW = w.xyz; vN = normalize(mat3(instanceMatrix) * (nr / (sc * sc)));
   vec3 an = abs(normal);
   vDim = an.x > .5 ? s.zy : (an.y > .5 ? s.xz : s.xy);
-  vUv = uv; vCol = aCol; vRnd = aRnd; vFresh = aFresh; vT = t;
+  vUv = uv; vCol = aCol; vSurf = aSurf; vRnd = aRnd; vFresh = aFresh; vT = t;
   vEdge = max((t > 0. && t < 1.) ? pow(1. - t, 1.4) : 0., death * (1. - death) * 4.);
   gl_Position = e < .0005 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * w;
 }`;
@@ -151,7 +161,8 @@ void main(){
 export const PLAIN_FS = /* glsl */ `
 uniform vec3 uRed, uBlue; uniform float uKind, uLights, uGloss;
 varying vec3 vN, vW, vCol; varying vec2 vUv, vDim; varying float vEdge, vRnd, vFresh, vT;
-${NOISE}${LIGHT}
+varying vec4 vSurf;
+${NOISE}${LIGHT}${SURFACE}
 void main(){
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   if (uGrey > .5){ gl_FragColor = greyView(n, .34); return; }
@@ -166,6 +177,42 @@ void main(){
     c *= mix(.72, 1., smoothstep(-.5, 3.5, vW.y));
     gl_FragColor = vec4(fogged(c, vW), 1.); return;
   }
+#ifdef USE_PBR
+  {
+    float r = vSurf.x, metal = vSurf.y, layer = vSurf.z, coat = 0.;
+    vec2 m = vUv * vDim, e = min(vUv, 1. - vUv) * vDim; vec3 n0 = n;
+    vec4 s = layer < -.5 ? vec4(0., 0., 0., .5) : micro(m, layer);
+    n = bump(n, vW, m, s.xy); r += s.z;
+    if (uKind > 1.5 && uKind < 2.5){                    // fibre: two tow directions catch the light in turn, epoxy on top
+      vec3 up = abs(n0.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.), side = normalize(cross(up, n0)); up = cross(n0, side);
+      vec3 H = normalize(V + uSunDir); float along = mix(dot(H, side), dot(H, up), s.w);
+      alb *= mix(.62, 1.25, s.w) * mix(.75, 1.9, pow(max(1. - along * along, 0.), 10.)); coat = 1.;
+    }
+    if (uKind > 2.5 && uKind < 3.5){                    // membrane: laps, then a film of rain water
+      alb *= 1. - .35 * (1. - smoothstep(.03, .07, e.y)); alb *= .92 + .16 * vn(vW.xz * 7.);
+      vec2 g = vW.xz * 2.3, id = floor(g); float ph = fract(uTime * .9 + h21(id)); vec2 c = fract(g) - .5 - (vec2(h21(id + 3.), h21(id + 7.)) - .5) * .5;
+      float d = length(c), rg = smoothstep(.05, 0., abs(d - ph * .42)) * (1. - ph), film = uRain * smoothstep(.3, .62, fbm(vW.xz * .9) + .12);
+      n = normalize(mix(n, n0, film) + vec3(c.x, 0., c.y) / max(d, .05) * rg * uRain * .5);
+      r = mix(r, .12, film); alb *= 1. - .45 * uRain;
+    }
+    if (uKind > 3.5){                                   // paving: worn cement tile out, glazed tile in
+      vec3 worn = mix(vec3(.36, .32, .27), vec3(.24, .21, .18), vn(vW.xz * 1.7 + vRnd * 9.));
+      float ck = smoothstep(.02, .0, abs(vn(vW.xz * 1.6 + vRnd * 31.) - .5)) * step(.45, vRnd), fresh = step(.5, vT);
+      alb = mix(mix(worn, vec3(.06), ck), vCol, fresh); r = mix(.88, r, fresh);
+    }
+    if (vSurf.w > .5){                                  // hands, clamps and base plates: only the top of a rail and the ends rub
+      float touch = max(smoothstep(.55, .95, n0.y) * smoothstep(.35, .8, vn(m * vec2(.9, 1.1) * vec2(4., 1.6) + vRnd * 7.)), 1. - smoothstep(.0, .09, e.y));
+      float bare = smoothstep(.52, .60, touch * .62 + s.w * .34 + .12 * vn(m * 60.));
+      alb = mix(alb, vec3(.50, .49, .48), bare); metal = mix(metal, 1., bare); r = mix(r, .34, bare);
+    }
+    r = clamp(r, .04, 1.);
+    vec3 col = surface(alb, r, metal, n, V, vW);
+    if (coat > .5) col = col * .94 + specular(vec3(.04), .20, n0, V, vW, sunVis(vW, n0));
+    float ed = 1. - smoothstep(0., .035, min(e.x, e.y));
+    col = mix(col, uBlue * 1.1 + ed * .4, clamp(vEdge * (.35 + ed), 0., .8));
+    gl_FragColor = vec4(fogged(col, vW), 1.); return;
+  }
+#endif
   if (uKind > 1.5 && uKind < 2.5){           // carbon fibre: 2x2 twill at strip scale
     vec2 q = vUv * vDim * 24.; float tw = step(.5, fract((floor(q.x) + floor(q.y)) * .25));
     alb *= mix(.75, 1.45, tw); gloss = .55;
@@ -197,7 +244,7 @@ void main(){
 export const WALL_FS = /* glsl */ `
 uniform vec3 uRed, uBlue; uniform float uScanY, uScanOn, uFill, uPulse, uPaintY, uPaintV, uNight;
 varying vec3 vN, vW, vCol; varying vec2 vUv, vDim; varying float vEdge, vRnd, vFresh, vT;
-${NOISE}${LIGHT}
+${NOISE}${LIGHT}${SURFACE}
 void main(){
   vec3 n = normalize(vN);
   if (uGrey > .5){ gl_FragColor = greyView(n, .34); return; }
@@ -231,9 +278,20 @@ void main(){
   vec3 alb = mix(before, coat, cover);
   alb *= 1. - uRain * .22 * (1. - cover);
   float ao = up ? 1. : mix(.80, 1., smoothstep(0., .55, vUv.y * vDim.y)) * mix(.84, 1., smoothstep(0., .45, (1. - vUv.y) * vDim.y));
+#ifdef USE_PBR
+  // render, mortar and paint share one plaster relief; only the binder at the surface changes the shine
+  vec4 ms = micro(q, 0.); vec3 Tq = an.x > .5 ? vec3(0., 0., 1.) : vec3(1., 0., 0.), Bq = up ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
+  vec3 nb = normalize(n + (Tq * ms.x + Bq * ms.y) * mix(1.3, .55, cover));
+  float wetFront = exp(-pow((vW.y - front - .1) * 2.6, 2.)) * step(-1., front);
+  float rough = mix(mix(.92, .90, vFresh), .62, cover) + ms.z; rough = mix(rough, .30, max(wetFront * .8, uRain * .45 * (1. - cover)));
+  vec3 col = surface(alb, clamp(rough, .05, 1.), 0., nb, normalize(cameraPosition - vW), vW) * ao;
+#else
   vec3 col = shade(alb, n, vW) * ao;
+#endif
   float wet = exp(-pow((vW.y - front - .1) * 2.6, 2.)) * step(-1., front);
+#ifndef USE_PBR
   col += (uAmb * .22 + uSunCol * .10) * wet;
+#endif
   // diagnosis: the scan line lights what it finds
   float seen = smoothstep(.0, -1.2, vW.y - uScanY) * uScanOn * (1. - mended);
   col = mix(col, uRed * 1.5 + .05, clamp(cr * (seen + uPulse), 0., 1.));
@@ -245,9 +303,12 @@ void main(){
 
 /* -------------------------------------------------------------- windows */
 export const GLASS_FS = /* glsl */ `
-uniform vec3 uTop, uHor; uniform float uLights, uNight, uPaintY, uPaintV;
+#ifndef USE_PBR
+uniform vec3 uTop, uHor;
+#endif
+uniform float uLights, uNight, uPaintY, uPaintV;
 varying vec3 vN, vW, vCol; varying vec2 vUv, vDim; varying float vEdge, vRnd, vFresh, vT;
-${NOISE}${LIGHT}
+${NOISE}${LIGHT}${SURFACE}
 void main(){
   vec3 n = normalize(vN);
   if (uGrey > .5){ gl_FragColor = greyView(n, .30); return; }
@@ -261,6 +322,21 @@ void main(){
   vec2 q = min(vUv, 1. - vUv) * vDim, m = abs(vUv - .5) * vDim;
   float frame = max(1. - smoothstep(.05, .065, min(q.x, q.y)), 1. - smoothstep(.022, .035, m.x));
   col = mix(col, shade(mix(vec3(.42, .39, .34), vec3(.10, .17, .33), clean), n, vW), frame);
+#ifdef USE_PBR
+  {
+    float vis = sunVis(vW, n), edge = min(q.x, q.y);
+    // two air-glass faces: 8% at normal incidence. Dirt is a rough diffuse film lying on top.
+    vec3 pane = vec3(.030, .042, .055) * (.4 + uDay) + specular(vec3(.08), .04, n, V, vW, vis);
+    pane = mix(pane, surface(vec3(.40, .36, .30), .9, 0., n, V, vW), dirt * .55);
+#ifdef SWATCH
+    edge = 9.; frame = 0.;
+#endif
+    vec3 bar = surface(mix(vec3(.42, .39, .34), vec3(.10, .17, .33), clean), mix(.75, .36, clean), 0., n, V, vW);
+    vec3 seal = surface(vec3(.022), .86, 0., n, V, vW);
+    float gasket = (1. - smoothstep(.074, .080, edge)) * (1. - frame);
+    col = mix(mix(pane, seal, gasket), bar, frame); frame = max(frame, gasket);
+  }
+#endif
   float dim = step(.86, vRnd) * uNight * (1. - uLights);
   float lit = max(step(vRnd, .74) * uLights, dim * .6);
   col = mix(col, vec3(1., .72, .40) * (.62 + .5 * fract(vRnd * 7.3)) * (.75 + .25 * vUv.y), lit * (1. - frame) * .92);

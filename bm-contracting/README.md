@@ -33,3 +33,19 @@ elevation and steepness. All tiles read one shared grid, so borders and normals 
 - `npm run check:pass01`: repeatability, borders, gullies, protected plot, camera clearance
 - `npm run review:seams` and `npm run review:cost`: need `npx vite preview --port 4180` and Playwright
 - Results: `review/pass01/`
+
+## Pass 02: materials
+
+Off switch: `?pass02=0` (or `PASS.material` in `src/config.js`). It matches the previous commit pixel for pixel at 11 scroll stops.
+
+**What the pipeline was.** Every surface shared one diffuse formula plus a fixed sheen, so steel, rubber and paint differed by colour only. Tone mapping and the sRGB conversion happen once, in `OutputPass`; that has not changed.
+
+**What it is now.** `src/materials.js` gives each surface a roughness, a metalness, a micro-surface layer and a wear flag. Reflections use GGX with an analytic sky and ground, and the block hides the sky from what stands beneath it. The paint cradle is rebuilt from tubes, galvanised steel, powder coat and rubber.
+
+- **Packed map:** 256 x 256, 4 layers, data and not colour. R, G slope; B roughness offset; A cavity or fibre direction. Heights are in metres, so slopes are to scale.
+- **Wear:** only on tops of hand rails, rail ends, clamps and base plates.
+- **Artwork:** logo files untouched. Paint colours keep the same base colour; the clear reflection on top makes them look slightly lighter at some angles.
+
+**Review.** `npx vite --port 4181`, then `/studio.html?view=hero|swatches|rough&light=-55|0|55`. The studio is not part of the build. `npm run check:pass02`, `review:materials`, `review:cost02` (this one needs `npx vite preview --port 4180`). Results are in `review/pass02/`.
+
+**Known limits.** The sky reflection is a formula, not a picture of the scene: windows do not mirror the town or the hills. The studio strip matches the reference in width (within 6%, roughness 0.1 to 0.7) but its peak is up to about 25% dim on rough surfaces; the strip light exists only in the studio.

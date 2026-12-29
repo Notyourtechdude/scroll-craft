@@ -1,0 +1,102 @@
+{
+ "estimate": {
+  "what": "computed from dimensions: 256 x 256, 4 layers, RGBA8, full mip chain",
+  "baseLevelBytes": 1048576,
+  "withMipsBytes": 1398096,
+  "note": "driver padding and alignment not included"
+ },
+ "measured": {
+  "what": "WebGL calls recorded in the running page; WebGL cannot report real GPU memory",
+  "allocation": [
+   {
+    "call": "texStorage3D",
+    "levels": 9,
+    "rgba8": true,
+    "w": 256,
+    "h": 256,
+    "d": 4
+   }
+  ],
+  "uploadedBytes": 1048576,
+  "beforeUploads": 0
+ },
+ "frame": {
+  "what": "scene pass only, ms, median of 9, 960 x 540, CPU software renderer: compare the two columns, do not read them as GPU speed",
+  "0.09": {
+   "before": 110.2,
+   "after": 92.9
+  },
+  "0.37": {
+   "before": 114,
+   "after": 131
+  },
+  "0.47": {
+   "before": 138.6,
+   "after": 155.9
+  },
+  "0.66": {
+   "before": 141.2,
+   "after": 180
+  },
+  "0.78": {
+   "before": 103.4,
+   "after": 109.9
+  }
+ },
+ "scene": {
+  "before": {
+   "0.09": {
+    "calls": 43,
+    "triangles": 103692,
+    "programs": 27
+   },
+   "0.37": {
+    "calls": 45,
+    "triangles": 104076,
+    "programs": 28
+   },
+   "0.47": {
+    "calls": 44,
+    "triangles": 102252,
+    "programs": 28
+   },
+   "0.66": {
+    "calls": 45,
+    "triangles": 101208,
+    "programs": 29
+   },
+   "0.78": {
+    "calls": 48,
+    "triangles": 104328,
+    "programs": 30
+   }
+  },
+  "after": {
+   "0.09": {
+    "calls": 42,
+    "triangles": 101100,
+    "programs": 27
+   },
+   "0.37": {
+    "calls": 45,
+    "triangles": 104076,
+    "programs": 28
+   },
+   "0.47": {
+    "calls": 44,
+    "triangles": 102252,
+    "programs": 28
+   },
+   "0.66": {
+    "calls": 45,
+    "triangles": 101208,
+    "programs": 29
+   },
+   "0.78": {
+    "calls": 50,
+    "triangles": 108584,
+    "programs": 30
+   }
+  }
+ }
+}
