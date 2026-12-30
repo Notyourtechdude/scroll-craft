@@ -1,0 +1,29 @@
+{
+ "what": "scene pass, ms, median of 24, 960 x 540, CPU software renderer: compare columns, not GPU speed",
+ "frames": {
+  "0.09": {
+   "before": 103.4,
+   "after": 111,
+   "changePct": 7.4,
+   "sameCallsTrianglesTextures": true
+  },
+  "0.31": {
+   "before": 119.7,
+   "after": 128.7,
+   "changePct": 7.5,
+   "sameCallsTrianglesTextures": true
+  },
+  "0.66": {
+   "before": 207.8,
+   "after": 217.3,
+   "changePct": 4.6,
+   "sameCallsTrianglesTextures": true
+  },
+  "0.79": {
+   "before": 116.2,
+   "after": 126.8,
+   "changePct": 9.1,
+   "sameCallsTrianglesTextures": true
+  }
+ }
+}

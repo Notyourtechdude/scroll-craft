@@ -1,4 +1,6 @@
 import { PBR } from './materials.js';
+import { AIR } from './air.js';
+import { PASS } from './config.js';
 export const NOISE = /* glsl */ `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){
@@ -33,10 +35,14 @@ vec3 shade(vec3 alb, vec3 n, vec3 p){
   vec3 amb = uAmb * mix(.62, 1.12, hemi) + vec3(.16, .13, .1) * uDay * (1. - hemi);
   return alb * (amb + uSunCol * 1.12 * max(dot(n, uSunDir), 0.) * sunVis(p, n));
 }
+${PASS.air ? `${AIR}
 vec3 fogged(vec3 col, vec3 p){
+  vec3 v = p - cameraPosition, T = airThrough(v);
+  return col * T + airLight(normalize(v)) * (1. - T);
+}` : `vec3 fogged(vec3 col, vec3 p){
   float d = length(p - cameraPosition) * uFogDen;
   return mix(col, uFogCol, 1. - exp(-d * d));
-}
+}`}
 vec4 greyView(vec3 n, float k){
   if (uGrey < 1.5) return vec4(vec3(k), 1.);
   float l = .3 + .7 * max(dot(n, normalize(vec3(-.55, .5, .62))), 0.);
@@ -57,15 +63,16 @@ void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix))
 export const SKY_FS = /* glsl */ `
 uniform vec3 uTop, uHor, uSunCol, uFogCol, uSunDir; uniform float uNight, uTime, uGrey, uRain;
 varying vec3 vDir;
-${NOISE}
+${NOISE}${PASS.air ? AIR : ''}
 void main(){
   if (uGrey > .5){ gl_FragColor = vec4(vec3(.86), 1.); return; }
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 col = mix(uHor, uTop, pow(clamp(h, 0., 1.), .5));
+${PASS.air ? `  // the same function the haze uses; the sky itself looks as it did
+  vec3 col = airLight(d) + uSunCol * pow(max(dot(d, uSunDir), 0.), 1400.) * 1.6 * (1. - uRain);` : `  vec3 col = mix(uHor, uTop, pow(clamp(h, 0., 1.), .5));
   col = mix(col, uFogCol, smoothstep(.10, -.02, h));
   float s = max(dot(d, uSunDir), 0.);
-  col += uSunCol * (pow(s, 1400.) * 1.6 * (1. - uRain) + pow(s, 24.) * .22 + pow(s, 4.) * .07);
+  col += uSunCol * (pow(s, 1400.) * 1.6 * (1. - uRain) + pow(s, 24.) * .22 + pow(s, 4.) * .07);`}
   if (h > .02){
     float c = fbm(d.xz / (h + .16) * 1.1 + uTime * .006);
     float veil = smoothstep(.46, .8, c) * smoothstep(.02, .22, h);

@@ -12,12 +12,15 @@ export const U = {
   // exponential-squared fog, an approximation; the ridges need a longer range than the old flat plain
   uFogDen: { value: PASS.terrain ? .0036 : .0105 },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() },
+  uAir: { value: new THREE.Vector4(PASS.terrain ? .0064 : .014, 60, 150, 20) }, uAirMix: { value: new THREE.Vector3(1, 1, 1) },
   uDay: { value: 0 }, uNight: { value: 1 }, uLights: { value: 0 },
   uScanY: { value: -9 }, uScanOn: { value: 0 }, uFill: { value: 0 }, uPulse: { value: 0 }, uRain: { value: 0 },
   uPaintY: { value: 99 }, uPaintV: { value: 99 }, uScanR: { value: 0 },
   uStrip: { value: new THREE.Vector4(0, .1, 3, 0) }, uCardA: { value: new THREE.Vector4() }, uCardB: { value: new THREE.Vector4(1, 1, 0, 1) }, uMicroK: { value: 1 }, uMicro: { value: PASS.material ? microTexture() : null },
   uRed: { value: new THREE.Color(0xd0141e) }, uBlue: { value: new THREE.Color(0x1a63c4) },
 };
+U.uAirTop = U.uTop; U.uAirHor = U.uHor;  // the haze reads the sky's own colours
+const AIR0 = U.uAir.value.x;
 
 // Time of day keyed to scroll: moonlit → sunrise → full day → rain → clear → gold → dusk → night.
 const K = [
@@ -59,6 +62,8 @@ export function applyEnvironment(p, time) {
   U.uScanOn.value = ss(.105, .12, p) * (1 - ss(.2, .225, p));
   U.uFill.value = lin(.425, .53, p);
   U.uRain.value = ss(.605, .635, p) * (1 - ss(.685, .71, p));
+  // clear daylight air dims blue first; night and rain are neutral, rain is thicker
+  const clear = (1 - U.uRain.value) * U.uDay.value; U.uAirMix.value.set(1 - .08 * clear, 1, 1 + .16 * clear); U.uAir.value.x = AIR0 * (1 + .5 * U.uRain.value);
   U.uPaintY.value = 17.6 - 19 * lin(.725, .82, p);
   U.uPaintV.value = 7.4 - 9 * lin(.735, .805, p);
   U.uScanR.value = 400;

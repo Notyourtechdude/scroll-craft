@@ -1,0 +1,154 @@
+{
+ "law": {
+  "middle, 60 to 180 m": {
+   "n": 1861,
+   "measured": 0.691,
+   "expected": 0.692,
+   "medianError": 0.004
+  },
+  "distant, over 180 m": {
+   "n": 3717,
+   "measured": 0.249,
+   "expected": 0.251,
+   "medianError": 0.004
+  },
+  "near, under 60 m": {
+   "n": 660,
+   "measured": 0.981,
+   "expected": 0.981,
+   "medianError": 0.004
+  }
+ },
+ "seam": {
+  "dawn, towards sun": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 39.3,
+    "hazeVsCloudlessSky": 34.3,
+    "worstCloudless": 62,
+    "stepAtSkyline": 65.9
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 5,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 45.3
+   }
+  },
+  "dawn, away": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 13.3,
+    "hazeVsCloudlessSky": 12.7,
+    "worstCloudless": 32,
+    "stepAtSkyline": 26.7
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 0.7,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 16.6
+   }
+  },
+  "noon, towards sun": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 24.3,
+    "hazeVsCloudlessSky": 21.3,
+    "worstCloudless": 30,
+    "stepAtSkyline": 57
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 7.4,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 36
+   }
+  },
+  "noon, away": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 13.4,
+    "hazeVsCloudlessSky": 13.1,
+    "worstCloudless": 26,
+    "stepAtSkyline": 36.3
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 0.6,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 22
+   }
+  },
+  "late, towards sun": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 16.3,
+    "hazeVsCloudlessSky": 15.9,
+    "worstCloudless": 28,
+    "stepAtSkyline": 44
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 7.5,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 43.4
+   }
+  },
+  "late, away": {
+   "before": {
+    "columns": 480,
+    "hazeVsSky": 6.2,
+    "hazeVsCloudlessSky": 6.7,
+    "worstCloudless": 20,
+    "stepAtSkyline": 17.9
+   },
+   "after": {
+    "columns": 480,
+    "hazeVsSky": 0.7,
+    "hazeVsCloudlessSky": 0,
+    "worstCloudless": 1,
+    "stepAtSkyline": 15
+   }
+  }
+ },
+ "sky": {
+  "0.02": 0,
+  "0.14": 1,
+  "0.5": 0,
+  "0.66": 0,
+  "0.79": 0,
+  "0.87": 0
+ },
+ "front": {
+  "columns": {
+   "blackBefore": 17.1,
+   "blackAfter": 17.1,
+   "rangeBefore": 127.4,
+   "rangeAfter": 127.9
+  },
+  "wet roof": {
+   "blackBefore": 15.8,
+   "blackAfter": 16.5,
+   "rangeBefore": 68.5,
+   "rangeAfter": 67.7
+  },
+  "painted facade": {
+   "blackBefore": 19.7,
+   "blackAfter": 19.4,
+   "rangeBefore": 177.6,
+   "rangeAfter": 177.9
+  },
+  "night hero": {
+   "blackBefore": 5.9,
+   "blackAfter": 5.9,
+   "rangeBefore": 99.6,
+   "rangeAfter": 99.9
+  }
+ }
+}

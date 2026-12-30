@@ -63,3 +63,21 @@ Off switch: `?pass03=0` (or `PASS.light` in `src/config.js`). It matches the Pas
 **Review.** With `npx vite preview --port 4180` running: `npm run check:pass03` (or `PART=shimmer|angles|cost`; run cost alone). `scripts/pass03-rollback.mjs` compares with an older build. Results are in `review/pass03/`.
 
 **Known limits.** Frame cost was measured on a software renderer: compare the columns, they are not GPU speeds. The scene has no edge smoothing, so bright reflections still step along outlines. On a very small picture (320 pixels wide) the wet roof shimmers over twice as much as on a laptop.
+
+## Pass 04: distance haze
+
+Off switch: `?pass04=0` (or `PASS.air` in `src/config.js`). It matches the Pass 03 build pixel for pixel at 11 scroll stops.
+
+**Which branch, and why.** The scene is outdoors, with ridges a few hundred metres away, so this is haze in open air, not a studio backdrop.
+
+**What was wrong.** The old fog faded everything to one hand-picked colour in every direction. The sky has a glow round the sun; the fog did not, so hills towards the sun never matched the sky behind them.
+
+- `src/air.js`: one function gives the clear sky's colour in any direction. The sky, the haze and the reflections in glass and water all use it, so they agree on where the sun is.
+- It replaces the old fog in every material, so nothing is fogged twice. The sky itself is unchanged.
+- The first 60 metres stay almost clear. Haze thins with height, dims blue a little faster in clear daylight, and is half again as thick in rain.
+
+**This is an approximation.** Light lost with distance follows one exponential law, and the light gained takes the sky's colour. It does not simulate light bouncing through air, and it casts no shadows or shafts in the haze.
+
+**Review.** With `npx vite preview --port 4180` running: `npm run check:pass04` (or `PART=look|labels|cost`; run cost alone). `scripts/pass04-rollback.mjs` compares with an older build. Results are in `review/pass04/`; the before and after sheet is `distance-haze.jpg`.
+
+**Known limits.** On a software renderer a frame takes 5 to 9% longer; speed on a real graphics card is not measured. Clouds sit in the sky only, so a hill in front of a bright cloud keeps a soft edge. Some small text, mostly the red headings over daylight scenes, was already below the 4.5 contrast guideline before this pass and still is.

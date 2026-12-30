@@ -107,7 +107,11 @@ vec3 envRad(vec3 R, float a, vec3 p){
     float v = boxBlur(el - .2, .75, a * .5);
     return vec3(mix(.10, .30, smoothstep(-.5 - s, .5 + s, R.y)) + v * (boxBlur(d1, uStrip.y, a) * uStrip.z + boxBlur(d2, uStrip.y, a) * uStrip.z * .4));
 #else
+#ifdef USE_AIR                                          // water and glass mirror the same hazy sky
+  vec3 sky = mix(airLight(R), mix(uHor, uTop, .42), smoothstep(.12, .8, s));
+#else
   vec3 sky = mix(mix(uHor, uTop, sqrt(clamp(R.y, 0., 1.))), mix(uHor, uTop, .42), smoothstep(.12, .8, s));
+#endif
   vec3 ground = vec3(.42, .39, .34) * (uAmb * .8 + uSunCol * max(uSunDir.y, 0.) * .8);
   vec3 c = mix(ground, sky, smoothstep(-s - .02, s + .02, R.y));
   float under = smoothstep(0., .7, boxHit(p + R * .05, R, vec3(-6.9, 3.25, -4.2), vec3(6.9, 15.75, 4.2)));

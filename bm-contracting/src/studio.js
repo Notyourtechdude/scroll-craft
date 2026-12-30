@@ -21,7 +21,7 @@ const tube40 = new THREE.CylinderGeometry(.5, .5, 1, 96, 1);
 { const a = tube40.attributes; for (let i = 0; i < a.uv.count; i++) if (Math.abs(a.normal.getY(i)) < .5) a.uv.setX(i, a.uv.getX(i) * Math.PI); }
 
 // neutral, fixed light: grey ambient, one strip light that turns, no sun, no fog
-U.uAmb.value.setRGB(.6, .6, .6); U.uSunCol.value.setRGB(0, 0, 0); U.uFogDen.value = 0; U.uP.value = 1; U.uDay.value = 1; U.uNight.value = 0;
+U.uAmb.value.setRGB(.6, .6, .6); U.uSunCol.value.setRGB(0, 0, 0); U.uFogDen.value = 0; U.uAir.value.x = 0; U.uP.value = 1; U.uDay.value = 1; U.uNight.value = 0;
 U.uPaintY.value = U.uPaintV.value = -50; U.uFill.value = 1; U.uTop.value.setRGB(.3, .3, .3); U.uHor.value.setRGB(.3, .3, .3);
 U.uSunDir.value.set(.3, .8, .5).normalize();
 
