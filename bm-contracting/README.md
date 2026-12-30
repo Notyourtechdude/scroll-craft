@@ -118,3 +118,11 @@ Off switch: `?pass06=0` (or `PASS.blur` and `PASS.grade` in `src/config.js`; `?b
 **Cost.** Nothing when still; 21 to 26% more per frame while moving, on a software renderer. Speed on a real graphics chip has not been measured.
 
 **Review.** With `npx vite preview --port 4180` running: `npm run check:pass06` (or `PART=chain|blur|sweep|labels|cost`; run cost alone). `scripts/pass06-rollback.mjs` compares with an older build. Results are in `review/pass06/`; the sheet is `motion-and-finish.jpg`.
+
+## Readable text
+
+Every visible line is checked against what is really behind it at 31 scroll stops on desktop, tablet and phone. The limit is WCAG AA contrast: 4.5, or 3 for large type. All 3,169 readings pass. On desktop and phone, 74 of 2,076 failed before.
+
+The pale wash now reaches past the text, small red headings are a slightly deeper red, map labels have dark plates, and the counters hide at the contact card on tablets, where they covered the legal name. Lines that are still fading in or out are not measured.
+
+`npm run check:text` with `npx vite preview --port 4180` running (`DEVICE=desktop|tablet|phone`, `HALF=1|2` for parts). Results and a before and after sheet are in `review/text/`.
