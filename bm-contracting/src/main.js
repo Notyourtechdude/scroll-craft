@@ -6,6 +6,7 @@ import { GREY, QUERY as q } from './config.js';
 import { sampleRig } from './rig.js';
 import { setLightCard } from './lightcard.js';
 import { createPost } from './post.js';
+import { BANKS, TIERS } from './mist.js';
 import { createUI, createCursor } from './ui.js';
 import { createAudio } from './audio.js';
 import lockup from './assets/logo-lockup.png';
@@ -160,6 +161,7 @@ function frame() {
 
   world.update(p, time, vfx, { x: state.smx, y: state.smy }, camera);
   post.update(time, vfx, state.started ? Math.min(T / .9, 1) : 0, 1 + Math.abs(vfx) * .5 - U.uDay.value * .4 + imp * 2, Math.min(1, flash + preFlash) * .9, imp, .25 + .2 * nightness(p));
+  post.mist?.update(p, state.started ? T : -1, reduced);
   if (GREY) { for (const o of world.extras) o.visible = false; renderer.render(scene, camera); } else post.composer.render(dt);
 
   ui.pins(world.pins, camera, v3);
@@ -177,6 +179,7 @@ requestAnimationFrame(() => {
   post.update(0, 0, 0, 1);
   applyEnvironment(0, 0);
   post.composer.render(0); // warm up programs
+  post.mist?.warm(renderer, post.composer.writeBuffer, post.composer.readBuffer);
   const t0 = performance.now();
   (function tick() {
     const t = Math.min((performance.now() - t0) / (q.has('p') ? 100 : 1900), 1);
@@ -207,4 +210,4 @@ enter.addEventListener('click', () => begin(false));
 $('#enterSound').addEventListener('click', () => begin(true));
 
 // debug hook
-window.__al = { state, world, camera, renderer, scene, U, setLightCard };
+window.__al = { state, world, camera, renderer, scene, U, setLightCard, post, BANKS, TIERS };

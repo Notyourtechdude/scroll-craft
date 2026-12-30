@@ -5,10 +5,17 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { POST_FS } from './shaders.js';
+import { MistPass } from './mist.js';
+import { PASS, MIST } from './config.js';
 
 export function createPost(renderer, scene, camera, { mobile }) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  let mist = null;
+  if (PASS.mist) { // the mist has to know where solid things are, so the scene's depth is kept
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height);
+    mist = new MistPass(camera, MIST || (mobile ? 'light' : 'full'), mobile); mist.adaptive = !MIST; composer.addPass(mist);
+  }
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mobile ? .3 : .42, .6, 1.0);
   composer.addPass(bloom);
   const fx = new ShaderPass({
@@ -19,7 +26,7 @@ export function createPost(renderer, scene, camera, { mobile }) {
   composer.addPass(fx);
   composer.addPass(new OutputPass());
   return {
-    composer,
+    composer, mist,
     setSize(w, h, pr) { composer.setPixelRatio(pr); composer.setSize(w, h); },
     update(time, vel, fade, bloomK, flash = 0, impact = 0, vig = .5) {
       fx.uniforms.uTime.value = time;

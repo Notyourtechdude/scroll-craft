@@ -1,0 +1,107 @@
+[
+ {
+  "at": "scroll 0",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.09",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.31",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.47",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.66",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.7",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 115099,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.72",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 191842,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.74",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 174704,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.8",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.9",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 1",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 0.4 s",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 227111,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 0.8 s",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 230136,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 1.2 s",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 230390,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 3 s",
+  "pass05Off": 0,
+  "mistOff": 0,
+  "on": 0,
+  "hasPicture": true
+ }
+]

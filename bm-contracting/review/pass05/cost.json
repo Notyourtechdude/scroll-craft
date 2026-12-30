@@ -1,0 +1,34 @@
+{
+ "what": "whole frame, ms, lower quartile of 24, 640 x 360, CPU software renderer: compare columns, not GPU speed",
+ "noisePct": 0.2,
+ "frames": {
+  "hero, no mist here": {
+   "off": 67.4,
+   "light": 67.9,
+   "full": 68,
+   "lightPct": 0.7,
+   "fullPct": 0.9
+  },
+  "columns, no mist here": {
+   "off": 92.5,
+   "light": 86.8,
+   "full": 86.9,
+   "lightPct": -6.2,
+   "fullPct": -6.1
+  },
+  "mist after rain": {
+   "off": 82.1,
+   "light": 112.3,
+   "full": 156.5,
+   "lightPct": 36.8,
+   "fullPct": 90.6
+  },
+  "dive, in the deck": {
+   "off": 76.1,
+   "light": 110.5,
+   "full": 172.3,
+   "lightPct": 45.2,
+   "fullPct": 126.4
+  }
+ }
+}

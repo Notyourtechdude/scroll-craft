@@ -1,0 +1,171 @@
+{
+ "wall": {
+  "4": {
+   "through": 1,
+   "changed": 0
+  },
+  "12": {
+   "through": 1,
+   "changed": 0
+  },
+  "24": {
+   "through": 1,
+   "changed": 0
+  },
+  "34": {
+   "through": 0.982,
+   "changed": 18959
+  },
+  "44": {
+   "through": 0.966,
+   "changed": 28359
+  },
+  "56": {
+   "through": 0.932,
+   "changed": 33593
+  },
+  "control": 0.878
+ },
+ "turn": {
+  "turned": {
+   "changed": 129589,
+   "mean": 26.8,
+   "p99": 80,
+   "max": 121
+  },
+  "leftover": {
+   "changed": 0,
+   "mean": 0,
+   "p99": 0,
+   "max": 0
+  },
+  "controlTenPercentHistory": {
+   "changed": 124368,
+   "mean": 2.51,
+   "p99": 8,
+   "max": 12
+  }
+ },
+ "quality": {
+  "bank, outside": {
+   "full": {
+    "changed": 15686,
+    "mean": 0.13,
+    "p99": 1,
+    "max": 13
+   },
+   "light": {
+    "changed": 25774,
+    "mean": 0.27,
+    "p99": 3,
+    "max": 20
+   },
+   "noMist": {
+    "changed": 33201,
+    "mean": 5.5,
+    "p99": 74,
+    "max": 168
+   }
+  },
+  "bank, inside": {
+   "full": {
+    "changed": 19809,
+    "mean": 0.16,
+    "p99": 1,
+    "max": 12
+   },
+   "light": {
+    "changed": 110460,
+    "mean": 1.8,
+    "p99": 5,
+    "max": 7
+   },
+   "noMist": {
+    "changed": 129600,
+    "mean": 46.43,
+    "p99": 126,
+    "max": 177
+   }
+  },
+  "bank, on the path": {
+   "full": {
+    "changed": 29948,
+    "mean": 0.24,
+    "p99": 1,
+    "max": 13
+   },
+   "light": {
+    "changed": 60802,
+    "mean": 0.57,
+    "p99": 2,
+    "max": 18
+   },
+   "noMist": {
+    "changed": 84430,
+    "mean": 17.22,
+    "p99": 113,
+    "max": 180
+   }
+  },
+  "deck, above": {
+   "full": {
+    "changed": 61693,
+    "mean": 0.5,
+    "p99": 2,
+    "max": 5
+   },
+   "light": {
+    "changed": 118801,
+    "mean": 2.62,
+    "p99": 9,
+    "max": 14
+   },
+   "noMist": {
+    "changed": 124367,
+    "mean": 28.47,
+    "p99": 73,
+    "max": 92
+   }
+  },
+  "deck, inside": {
+   "full": {
+    "changed": 31209,
+    "mean": 0.24,
+    "p99": 1,
+    "max": 3
+   },
+   "light": {
+    "changed": 126239,
+    "mean": 4.38,
+    "p99": 10,
+    "max": 13
+   },
+   "noMist": {
+    "changed": 129198,
+    "mean": 37.47,
+    "p99": 75,
+    "max": 108
+   }
+  },
+  "deck, leaving": {
+   "full": {
+    "changed": 13125,
+    "mean": 0.1,
+    "p99": 1,
+    "max": 1
+   },
+   "light": {
+    "changed": 35795,
+    "mean": 0.28,
+    "p99": 1,
+    "max": 1
+   },
+   "noMist": {
+    "changed": 129599,
+    "mean": 25.77,
+    "p99": 59,
+    "max": 116
+   }
+  }
+ }
+}
