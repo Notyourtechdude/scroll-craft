@@ -261,6 +261,7 @@ export function createWorld(scene, { mobile }) {
 
   return {
     terrain, pins, birthsOfColumns: births, extras,
+    movers: [{ meshes: [...cr1.children], offset: cr1.uOffset }, { meshes: [...cr2.children], offset: cr2.uOffset }, { meshes: [rolls], omit: true }], // what moves by itself, for the motion blur
     setPixelRatio(r) { partMat.uniforms.uPix.value = r; },
     setIntro(T) {
       const t = T - 3.55, charge = ss(2.0, 3.55, T), on = T > 1.6 && T < 11;

@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import './style.css';
 import { createWorld } from './world.js';
 import { applyEnvironment, nightness, U, smoothstep } from './env.js';
-import { GREY, QUERY as q } from './config.js';
+import { GREY, PASS, QUERY as q } from './config.js';
 import { sampleRig } from './rig.js';
 import { setLightCard } from './lightcard.js';
 import { createPost } from './post.js';
 import { BANKS, TIERS } from './mist.js';
+import { BLUR } from './blur.js';
 import { createUI, createCursor } from './ui.js';
 import { createAudio } from './audio.js';
 import lockup from './assets/logo-lockup.png';
@@ -31,7 +32,8 @@ renderer.toneMapping = THREE.NeutralToneMapping; // applied once, by OutputPass;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 1, .2, 900);
 const world = createWorld(scene, { mobile });
-const post = createPost(renderer, scene, camera, { mobile });
+document.documentElement.classList.toggle('finish', PASS.grade);
+const post = createPost(renderer, scene, camera, { mobile, movers: world.movers });
 const audio = createAudio();
 
 const state = { p: 0, target: 0, vel: 0, t0: 0, fixedT: null, unlocked: false, sfx: false, started: false, mx: 0, my: 0, smx: 0, smy: 0 };
@@ -83,8 +85,10 @@ const iv = $('#intro'), tkA = $('#tkA'), tkB = $('#tkB');
 const timer = { last: performance.now(), t: 0 };
 let lastCh = -1;
 
+let lastView = null, wasIn = false;
+
 function frame() {
-  const now = performance.now();
+  const now = performance.now(), gap = (now - timer.last) / 1000;
   const dt = Math.min((now - timer.last) / 1000, .05);
   timer.last = now; timer.t += dt;
   const time = timer.t;
@@ -162,7 +166,13 @@ function frame() {
   world.update(p, time, vfx, { x: state.smx, y: state.smy }, camera);
   post.update(time, vfx, state.started ? Math.min(T / .9, 1) : 0, 1 + Math.abs(vfx) * .5 - U.uDay.value * .4 + imp * 2, Math.min(1, flash + preFlash) * .9, imp, .25 + .2 * nightness(p));
   post.mist?.update(p, state.started ? T : -1, reduced);
+  if (post.blur) {
+    const diving = state.started && state.fixedT === null && T < DUR; // the dive runs on the wall clock, the scroll on the page's own
+    if (state.view !== lastView || state.started !== wasIn || gap > .1) post.blur.cut(); lastView = state.view; wasIn = state.started;
+    post.blur.update(diving ? gap : dt, reduced || imp > .02 ? 0 : 1); // the landing shake is random, so it is not smeared
+  }
   if (GREY) { for (const o of world.extras) o.visible = false; renderer.render(scene, camera); } else post.composer.render(dt);
+  post.blur?.settle();
 
   ui.pins(world.pins, camera, v3);
   ui.update(p, world.counts(p), nightness(p), (c) => { if (lastCh !== -1) audio.clank(520 + c * 90); lastCh = c; document.body.classList.toggle('at-contact', c === 7); }, introK);
@@ -180,6 +190,7 @@ requestAnimationFrame(() => {
   applyEnvironment(0, 0);
   post.composer.render(0); // warm up programs
   post.mist?.warm(renderer, post.composer.writeBuffer, post.composer.readBuffer);
+  post.blur?.warm(renderer, post.composer.writeBuffer, post.composer.readBuffer);
   const t0 = performance.now();
   (function tick() {
     const t = Math.min((performance.now() - t0) / (q.has('p') ? 100 : 1900), 1);
@@ -210,4 +221,4 @@ enter.addEventListener('click', () => begin(false));
 $('#enterSound').addEventListener('click', () => begin(true));
 
 // debug hook
-window.__al = { state, world, camera, renderer, scene, U, setLightCard, post, BANKS, TIERS };
+window.__al = { state, world, camera, renderer, scene, U, setLightCard, post, BANKS, TIERS, BLUR };

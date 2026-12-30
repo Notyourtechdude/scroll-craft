@@ -433,10 +433,19 @@ void main(){
 export const POST_FS = /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uTime, uVel, uFade, uFlash, uImpact, uVig;
 varying vec2 vUv;
+#ifdef GRADE
+vec3 openShadows(vec3 c){   // the tone curve takes .04 off every channel, which sinks deep shadows; give part of it back to them only
+  float x = max(min(c.r, min(c.g, c.b)), 0.), off = x < .08 ? x - 6.25 * x * x : .04;
+  return c + off * GRADE * (1. - smoothstep(.03, .22, max(c.r, max(c.g, c.b))));   // the same amount in all three, so greys stay grey
+}
+#endif
 void main(){
   vec2 c = vUv - .5; float r2 = dot(c, c);
   vec2 uv = .5 + c * (1. + r2 * uVel * .18);
   float ca = (.0006 + abs(uVel) * .009) * (r2 * 3.2 + .1);
+#ifdef GRADE
+  ca = 0.;                                                        // no colour fringes: edges and signs stay clean
+#endif
   vec3 col;
   if (uImpact > .002){
     vec3 acc = vec3(0.);
@@ -447,6 +456,9 @@ void main(){
     col = acc / 8.;
   } else col = vec3(texture2D(tDiffuse, uv + c * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca).b);
   col *= 1. - smoothstep(.35, 1.05, length(c) * 1.3) * uVig;
+#ifdef GRADE
+  col = openShadows(col);
+#endif
   float g = fract(sin(dot(uv * 900. + fract(uTime) * 61., vec2(12.9898, 78.233))) * 43758.5453);
   col += (g - .5) * .012 * (.4 + dot(col, vec3(.33)));
   gl_FragColor = vec4(col * uFade + uFlash * vec3(.92, .95, 1.), 1.);

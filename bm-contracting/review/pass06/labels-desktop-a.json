@@ -1,0 +1,471 @@
+[
+ {
+  "at": "intro 0.95 s",
+  "text": "Finding the building",
+  "before": 5.62,
+  "after": 5.62,
+  "needs": 4.5
+ },
+ {
+  "at": "intro 1.1 s",
+  "text": "Coming down",
+  "before": 9.52,
+  "after": 9.39,
+  "needs": 4.5
+ },
+ {
+  "at": "intro 1.1 s",
+  "text": "272 m",
+  "before": 9.35,
+  "after": 9.23,
+  "needs": 3
+ },
+ {
+  "at": "intro 1.3 s",
+  "text": "Coming down",
+  "before": 8.25,
+  "after": 8.16,
+  "needs": 4.5
+ },
+ {
+  "at": "intro 1.3 s",
+  "text": "242 m",
+  "before": 8.02,
+  "after": 8,
+  "needs": 3
+ },
+ {
+  "at": "intro 1.8 s",
+  "text": "Coming down",
+  "before": 5.23,
+  "after": 5.23,
+  "needs": 4.5
+ },
+ {
+  "at": "intro 1.8 s",
+  "text": "175 m",
+  "before": 4.94,
+  "after": 4.94,
+  "needs": 3
+ },
+ {
+  "at": "intro 2.6 s",
+  "text": "Coming down",
+  "before": 5.14,
+  "after": 5.16,
+  "needs": 4.5
+ },
+ {
+  "at": "intro 2.6 s",
+  "text": "95 m",
+  "before": 4.21,
+  "after": 4.21,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Building maintenance across the UAE",
+  "before": 7.57,
+  "after": 7.56,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "E",
+  "before": 16.71,
+  "after": 16.69,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "v",
+  "before": 16.66,
+  "after": 16.66,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "e",
+  "before": 16.32,
+  "after": 16.32,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "r",
+  "before": 16.67,
+  "after": 16.67,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "y",
+  "before": 16.63,
+  "after": 16.63,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "b",
+  "before": 16.22,
+  "after": 16.12,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "u",
+  "before": 15.47,
+  "after": 15.37,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "i",
+  "before": 15.49,
+  "after": 15.44,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "l",
+  "before": 15.09,
+  "after": 15.04,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "d",
+  "before": 14.98,
+  "after": 14.93,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "i",
+  "before": 15.32,
+  "after": 15.3,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "n",
+  "before": 15.08,
+  "after": 15.07,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "g",
+  "before": 14.71,
+  "after": 14.69,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "g",
+  "before": 16.71,
+  "after": 16.71,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "e",
+  "before": 16.63,
+  "after": 16.63,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "t",
+  "before": 16.45,
+  "after": 16.45,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "s",
+  "before": 16.08,
+  "after": 16.08,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "t",
+  "before": 14.46,
+  "after": 14.46,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "i",
+  "before": 14.11,
+  "after": 14.19,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "r",
+  "before": 12,
+  "after": 12,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "e",
+  "before": 11.49,
+  "after": 11.49,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "d",
+  "before": 9.55,
+  "after": 9.55,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": ".",
+  "before": 7.89,
+  "after": 7.89,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Al Sanad Althahabi strengthens, seals, w",
+  "before": 9.29,
+  "after": 9.29,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Al Sanad",
+  "before": 13.66,
+  "after": 13.66,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Althahabi",
+  "before": 5.78,
+  "after": 5.78,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Sound",
+  "before": 1.19,
+  "after": 18.97,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "off",
+  "before": 7.74,
+  "after": 8.37,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "Call 06 704 9013",
+  "before": 6.03,
+  "after": 6.03,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "3",
+  "before": 18.14,
+  "after": 18.14,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "%",
+  "before": 13.47,
+  "after": 13.47,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "restored",
+  "before": 13.49,
+  "after": 13.49,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "0",
+  "before": 18.14,
+  "after": 18.14,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "/15",
+  "before": 13.39,
+  "after": 13.39,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "columns strengthened",
+  "before": 13.13,
+  "after": 13.13,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "0",
+  "before": 17.42,
+  "after": 17.42,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "/12",
+  "before": 12.75,
+  "after": 12.75,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.03",
+  "text": "cracks sealed",
+  "before": 12.63,
+  "after": 12.63,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "E",
+  "before": 10.34,
+  "after": 10.34,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "v",
+  "before": 10.1,
+  "after": 10.1,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "e",
+  "before": 10.7,
+  "after": 10.7,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "r",
+  "before": 9.6,
+  "after": 9.6,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "g",
+  "before": 10.23,
+  "after": 10.21,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "Al Sanad",
+  "before": 13.66,
+  "after": 13.66,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "Althahabi",
+  "before": 5.78,
+  "after": 5.78,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "Sound",
+  "before": 15.64,
+  "after": 18.65,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "off",
+  "before": 6.92,
+  "after": 8.23,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "Call 06 704 9013",
+  "before": 6.03,
+  "after": 6.03,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "9",
+  "before": 16.53,
+  "after": 16.53,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "%",
+  "before": 12.2,
+  "after": 12.2,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "restored",
+  "before": 12.22,
+  "after": 12.22,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "0",
+  "before": 16.37,
+  "after": 16.37,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "/15",
+  "before": 12.06,
+  "after": 12.06,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "columns strengthened",
+  "before": 11.91,
+  "after": 11.91,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "0",
+  "before": 15.57,
+  "after": 15.57,
+  "needs": 3
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "/12",
+  "before": 11.51,
+  "after": 11.51,
+  "needs": 4.5
+ },
+ {
+  "at": "scroll 0.09",
+  "text": "cracks sealed",
+  "before": 11.39,
+  "after": 11.37,
+  "needs": 4.5
+ }
+]

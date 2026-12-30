@@ -1,0 +1,135 @@
+[
+ {
+  "at": "scroll 0",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 114436,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.09",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 76554,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.31",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 57265,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.47",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 49042,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.66",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 131079,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.7",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 60532,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.72",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 45297,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.74",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 48638,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.8",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 73094,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 0.9",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 107676,
+  "hasPicture": true
+ },
+ {
+  "at": "scroll 1",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 189383,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 0.4 s",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 126028,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 0.8 s",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 106156,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 1.2 s",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 77865,
+  "hasPicture": true
+ },
+ {
+  "at": "dive 3 s",
+  "pass06Off": 0,
+  "blurOnly": 0,
+  "on": 57172,
+  "hasPicture": true
+ },
+ {
+  "at": "moving 0.1 to 0.2",
+  "pass06Off": 0,
+  "blurOnly": 109050,
+  "on": 128904,
+  "hasPicture": true
+ },
+ {
+  "at": "moving 0.33 to 0.42",
+  "pass06Off": 0,
+  "blurOnly": 129357,
+  "on": 141679,
+  "hasPicture": true
+ },
+ {
+  "at": "moving 0.54 to 0.62",
+  "pass06Off": 0,
+  "blurOnly": 126144,
+  "on": 142584,
+  "hasPicture": true
+ },
+ {
+  "at": "moving 0.74 to 0.84",
+  "pass06Off": 0,
+  "blurOnly": 69025,
+  "on": 92950,
+  "hasPicture": true
+ }
+]

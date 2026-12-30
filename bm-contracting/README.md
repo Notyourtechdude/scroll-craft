@@ -99,3 +99,22 @@ Off switch: `?pass05=0` (or `PASS.mist` in `src/config.js`). It matches the Pass
 **Review.** With `npx vite preview --port 4180` running: `npm run check:pass05` (or `PART=march|path|labels|cost`; run cost alone). `scripts/pass05-rollback.mjs` compares with an older build. Results are in `review/pass05/`; the before and after sheet is `cloud-and-mist.jpg`.
 
 **Known limits.** On a software renderer a misty frame takes about 37 to 45% longer on light and 91 to 126% longer on full; speed on a real graphics card is not measured. See-through things such as rain, dust and light beams are veiled as if they stood at the solid surface behind them.
+
+## Pass 06: motion blur and finish
+
+Off switch: `?pass06=0` (or `PASS.blur` and `PASS.grade` in `src/config.js`; `?blur=0` and `?grade=0` switch one each). With both off, the 3D picture matches the Pass 05 build pixel for pixel at 11 scroll stops, 4 moments of the dive and 4 fast scrolls.
+
+**Motion blur** (`src/blur.js`). Each pixel's depth gives its place in the world, and last frame's camera says where that place was on screen. The suspended cradles are drawn with their own movement.
+
+- Length is speed times a fixed 1/120 s shutter, so 30 and 60 frames a second look alike. The longest streak is 3.5% of the picture's height.
+- The block, its cradles and the villa are held to 0.25%, so they stay readable while the town and ground streak.
+- A nearer thing that did not sweep across a pixel is kept out of its streak, which prevents halos. No older picture is reused, so there are no trails.
+- A jump, resize, new view or paused tab gives one sharp frame. Blur never runs when the page is still, during the landing shake, or for reduced motion.
+- If blurred frames stay slower than 45 ms, blur turns off for the rest of the visit.
+- Left out because their movement is not known per pixel: the membrane rolls are kept sharp; rain, dust, ropes and light beams follow whatever is behind them.
+
+**Finish.** Light, then blur, bloom, grade, one tone curve and one display conversion, in that order. The grade removes the colour fringes and gives deep shadows back 35% of what the tone curve takes. Greys stay neutral, and house white, navy and red are unchanged. `?stage=raw`, `?stage=tone` and `?stage=grade` show each step. The "Sound" button has a more solid plate, because the building used to show through it.
+
+**Cost.** Nothing when still; 21 to 26% more per frame while moving, on a software renderer. Speed on a real graphics chip has not been measured.
+
+**Review.** With `npx vite preview --port 4180` running: `npm run check:pass06` (or `PART=chain|blur|sweep|labels|cost`; run cost alone). `scripts/pass06-rollback.mjs` compares with an older build. Results are in `review/pass06/`; the sheet is `motion-and-finish.jpg`.

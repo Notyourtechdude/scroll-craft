@@ -14,6 +14,7 @@
     "check:pass03": "node scripts/pass03-check.mjs",
     "check:pass04": "node scripts/pass04-check.mjs",
     "check:pass05": "node scripts/pass05-check.mjs",
+    "check:pass06": "node scripts/pass06-check.mjs",
     "build:single": "node scripts/single.mjs",
     "review:seams": "node scripts/pass01-seams.mjs",
     "review:cost": "node scripts/pass01-cost.mjs"
